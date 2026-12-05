@@ -1,4 +1,5 @@
 import { deviceBase64, type BrowserIdentity } from "./device-identity";
+import { browserApprovalContext, type BrowserRegistrationResult } from "./browser-approval";
 
 export const deviceSessionKey = "fondeka-device-session";
 export const isDeviceError = (code?: string) => /^(DEVICE_|TRUSTED_DEVICE_)/.test(code ?? "");
@@ -20,6 +21,7 @@ export type DeviceRegistration = {
   status: string;
   challenge?: string;
   message?: string;
+  pollAfterSeconds?: number;
 };
 type Dependencies = {
   account: () => Promise<string>;
@@ -27,7 +29,7 @@ type Dependencies = {
   read: () => string | null;
   write: (value: string) => void;
   clear: () => void;
-  call: <T>(account: string, path: string, body?: object) => Promise<T>;
+  call: <T>(account: string, path: string, body?: object, deviceId?: string) => Promise<T>;
   lock: <T>(name: string, run: () => Promise<T>) => Promise<T>;
   sign: (key: CryptoKey, challenge: string) => Promise<ArrayBuffer>;
   metadata: () => { deviceName: string; preferredLanguage: string };
@@ -150,7 +152,7 @@ export class BrowserDeviceSessions {
       if (this.renewals.get(account) === task) this.renewals.delete(account);
     }
   }
-  async register() {
+  async register(): Promise<BrowserRegistrationResult> {
     const account = await this.deps.account();
     const epoch = this.epoch;
     const identity = await this.deps.identity(account, true);
@@ -170,11 +172,27 @@ export class BrowserDeviceSessions {
       }
       return {
         verified: false,
+        pollAfterSeconds: response.pollAfterSeconds,
         message:
           response.message ||
           "Approve this browser from your trusted Fondeka device, then check again.",
       };
     });
+  }
+  async pendingApproval() {
+    const account = await this.deps.account();
+    const epoch = this.epoch;
+    const identity = await this.deps.identity(account, false);
+    if (!identity) return { approverDevices: [] };
+    await this.check(account, epoch);
+    const context = await this.deps.call<unknown>(
+      account,
+      "replacement/pending",
+      undefined,
+      identity.deviceId,
+    );
+    await this.check(account, epoch);
+    return browserApprovalContext(context, identity.deviceId);
   }
   async approved() {
     const account = await this.deps.account();
@@ -189,12 +207,25 @@ export class BrowserDeviceSessions {
       );
       await this.check(account, epoch);
       if (status.status === "TRUSTED") {
-        await this.verify(account, identity, epoch);
+        try {
+          await this.verify(account, identity, epoch);
+        } catch (error) {
+          if (error instanceof DeviceError && isDeviceError(error.code)) throw error;
+          throw new DeviceError(
+            error instanceof Error
+              ? error.message
+              : "Device verification failed. Please try again.",
+            error instanceof DeviceError ? error.status : 0,
+            "BROWSER_VERIFICATION_FAILED",
+          );
+        }
         return true;
       }
       if (["BLOCKED", "REJECTED", "REVOKED"].includes(status.status))
         throw new DeviceError(
           "This browser was not approved. Contact Fondeka support or use your trusted device.",
+          403,
+          "BROWSER_APPROVAL_REJECTED",
         );
       return false;
     });

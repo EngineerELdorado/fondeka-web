@@ -4,6 +4,40 @@ import { BrowserDeviceSessions, DeviceError, mayRetryDeviceRead } from "../src/l
 import type { BrowserIdentity } from "../src/lib/device-identity";
 
 type Dependencies = ConstructorParameters<typeof BrowserDeviceSessions>[0];
+
+test("pending approval reads use the existing account-bound browser identity and cannot verify or approve devices", async () => {
+  const f = await fixture();
+  f.deps.call = async <T>(account: string, path: string, body?: object, deviceId?: string) => {
+    assert.equal(account, "account-a");
+    assert.equal(path, "replacement/pending");
+    assert.equal(body, undefined);
+    assert.equal(deviceId, f.identity.deviceId);
+    return {
+      status: "PENDING",
+      newDeviceId: deviceId,
+      approverDevices: [
+        { deviceId: "phone", deviceName: "iPhone", platform: "IOS" },
+        { deviceId: "other-browser", deviceName: "Chrome", platform: "WEB" },
+      ],
+    } as T;
+  };
+  const context = await f.manager.pendingApproval();
+  assert.deepEqual(context.approverDevices, [
+    { deviceId: "phone", deviceName: "iPhone", platform: "IOS" },
+  ]);
+  assert.deepEqual(f.identities, [false]);
+  assert.equal(f.stored(), null);
+});
+
+test("logout discards device details returned for the previous account", async () => {
+  const f = await fixture();
+  f.deps.call = async <T>() => {
+    f.manager.reset();
+    f.setAccount("account-b");
+    return { status: "PENDING", newDeviceId: f.identity.deviceId, approverDevices: [] } as T;
+  };
+  await assert.rejects(f.manager.pendingApproval(), /account changed/);
+});
 const key = crypto.subtle.generateKey(
   {
     name: "RSASSA-PKCS1-v1_5",

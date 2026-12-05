@@ -3594,7 +3594,7 @@ textarea {
   align-items: center;
   gap: 21px;
   width: 100%;
-  max-width: 450px;
+  max-width: 520px;
   padding: 34px;
   border: 1px solid var(--line);
   border-radius: 15px;
@@ -3612,6 +3612,91 @@ textarea {
 }
 .verification-card > .text-button {
   font-size: var(--text-sm);
+}
+.verification-heading {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.verification-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+.verification-approvers {
+  width: 100%;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.verification-approvers h2 {
+  margin-bottom: 8px;
+  font-size: var(--text-control);
+}
+.verification-approvers p,
+.verification-auto-check {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+.verification-approvers ul {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.verification-approvers li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.verification-approvers li + li {
+  border-top: 1px solid var(--line);
+}
+.verification-approvers li > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.verification-approvers strong {
+  overflow-wrap: anywhere;
+  font-size: var(--text-control);
+}
+.verification-approvers li span:not(.verification-device-icon) {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.verification-approvers li > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.verification-device-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.verification-expiry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.verification-card > .button {
+  width: 100%;
 }
 @keyframes shimmer {
   to {

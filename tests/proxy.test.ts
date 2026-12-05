@@ -4,6 +4,67 @@ import { NextRequest } from "next/server";
 import { allowedProxyRoute } from "../src/lib/proxy-policy";
 import { GET, POST, PATCH } from "../src/app/api/backend/[...path]/route";
 
+test("portal can read pending approval context but cannot approve, reject or manage any device", () => {
+  const pending = "customer-api/devices/replacement/pending";
+  assert.equal(allowedProxyRoute(pending, "GET"), true);
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"])
+    assert.equal(allowedProxyRoute(pending, method), false);
+  for (const path of [
+    "customer-api/devices/replacement/request-1/approve",
+    "customer-api/devices/replacement/request-1/reject",
+    "customer-api/devices/replacement/approve",
+    "customer-api/devices/phone/approve",
+    "customer-api/devices/phone/reject",
+    "customer-api/devices/settings",
+    "customer-api/devices",
+  ])
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"])
+      assert.equal(allowedProxyRoute(path, method), false, `${method} ${path}`);
+});
+
+test("pending device details forward the browser ID with WEB context and require login", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalBase = process.env.FONDEKA_API_BASE_URL;
+  process.env.FONDEKA_API_BASE_URL = "https://backend.example";
+  let calls = 0;
+  globalThis.fetch = async (url, init) => {
+    calls++;
+    assert.equal(String(url), "https://backend.example/customer-api/devices/replacement/pending");
+    assert.equal(init?.method, "GET");
+    assert.equal(init?.cache, "no-store");
+    const headers = new Headers(init?.headers);
+    assert.equal(headers.get("Authorization"), "Bearer customer.token");
+    assert.equal(headers.get("X-Device-Id"), "browser");
+    assert.equal(headers.get("X-Device-Platform"), "WEB");
+    assert.equal(headers.get("X-Device-Session"), null);
+    return Response.json({ status: "PENDING", newDeviceId: "browser", approverDevices: [] });
+  };
+  const url = "http://localhost:4200/api/backend/customer-api/devices/replacement/pending";
+  const params = {
+    params: Promise.resolve({ path: ["customer-api", "devices", "replacement", "pending"] }),
+  };
+  try {
+    assert.equal((await GET(new NextRequest(url), params)).status, 401);
+    assert.equal(calls, 0);
+    const response = await GET(
+      new NextRequest(url, {
+        headers: {
+          Authorization: "Bearer customer.token",
+          "X-Device-Id": "browser",
+        },
+      }),
+      params,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalBase === undefined) delete process.env.FONDEKA_API_BASE_URL;
+    else process.env.FONDEKA_API_BASE_URL = originalBase;
+  }
+});
+
 test("Business details allow only GET and PATCH of an exact customer Business resource", () => {
   for (const method of ["GET", "PATCH"])
     assert.equal(allowedProxyRoute("customer-api/businesses/42", method), true);

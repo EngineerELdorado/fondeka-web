@@ -19,7 +19,12 @@ async function withDeviceLock<T>(name: string, run: () => Promise<T>): Promise<T
     if (queues.get(name) === task) queues.delete(name);
   }
 }
-async function deviceCall<T>(account: string, path: string, body?: object): Promise<T> {
+async function deviceCall<T>(
+  account: string,
+  path: string,
+  body?: object,
+  deviceId?: string,
+): Promise<T> {
   const token = await accessToken();
   if (!token) throw new DeviceError("Your login has expired. Please sign in again.", 401);
   if (tokenCustomerScope(token) !== account || (await customerScope()) !== account)
@@ -35,6 +40,7 @@ async function deviceCall<T>(account: string, path: string, body?: object): Prom
           "Content-Type": "application/json",
           Accept: "application/json",
           "Accept-Language": document.documentElement.lang || navigator.language || "en",
+          ...(deviceId ? { "X-Device-Id": deviceId } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
         signal,
@@ -83,6 +89,7 @@ export const deviceHeaders = (accountKey?: string) => sessions.headers(accountKe
 export const ensureDeviceSession = (failedToken?: string) => sessions.ensure(failedToken);
 export const registerBrowser = () => sessions.register();
 export const checkBrowserApproval = () => sessions.approved();
+export const browserApprovalDetails = () => sessions.pendingApproval();
 export function clearDeviceSession() {
   sessions.reset();
 }

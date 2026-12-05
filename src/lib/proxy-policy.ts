@@ -25,6 +25,7 @@ const routes: [RegExp, string[]][] = [
   ],
   [/^customer-api\/devices\/(register|challenge|verify)$/, ["POST"]],
   [/^customer-api\/devices\/status$/, ["GET"]],
+  [/^customer-api\/devices\/replacement\/pending$/, ["GET"]],
   [/^customer-api\/fees$/, ["GET"]],
   [/^customer-api\/payment_methods$/, ["GET"]],
   [/^customer-api\/business-tools\/access$/, ["GET"]],
