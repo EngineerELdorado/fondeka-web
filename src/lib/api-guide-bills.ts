@@ -131,12 +131,6 @@ export const billPaymentsTrack: GuideTrack = {
       ["Get bill products", "Obtenir les produits"],
       ["", ""],
       example("GET", `${base}/bill-products`),
-      [
-        [
-          "The current catalog includes non-gift-card electricity, water and TV only, in both environments. Gift cards and other categories are excluded. Product code, name and category are strings so future values need no new client enum or URL. New billers still require backend/provider support and eligibility configuration.",
-          "Le catalogue actuel inclut uniquement l’électricité, l’eau et la TV hors cartes cadeaux, dans les deux environnements. Les autres catégories et cartes cadeaux sont exclues. code, name et category sont des chaînes : les futures valeurs ne nécessitent ni nouvelle énumération ni URL. Tout nouveau fournisseur exige encore une prise en charge backend/fournisseur et une configuration d’éligibilité.",
-        ],
-      ],
     ),
     lesson(
       "product",

@@ -34,7 +34,9 @@ export function ApiGuideBillCatalog({ setup }: { setup: ApiGuideSetup }) {
       WATER: t("Water", "Eau"),
       TELEVISION: t("TV", "TV"),
     })[value] || value;
-  const products = catalog.data?.products || [];
+  const products = [...(catalog.data?.products || [])].sort((a, b) =>
+    a.category.localeCompare(b.category),
+  );
   const commissions = !publicGuide && catalog.data?.products.some((p) => p.commission);
   if (setup.loading) return <Loading rows={3} />;
   if (setup.error) return <ErrorState message={setup.error} retry={setup.refresh} />;
