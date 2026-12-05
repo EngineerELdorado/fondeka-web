@@ -26,6 +26,7 @@ import {
   type GuideSpec,
 } from "@/lib/api-guide-contract";
 import type { GuideExample } from "@/lib/api-guide-content";
+import { billLookupResponseLabels } from "@/lib/api-guide-bill-lookup";
 import type { ApiGuideSetup } from "@/lib/api-guide-setup";
 import { ApiGuideCatalog } from "./api-guide-catalog";
 import { ApiGuideErrors } from "./api-guide-errors";
@@ -39,6 +40,7 @@ import { useWorkspace } from "./workspace-provider";
 import {
   guideSchemaFields as schemaFields,
   guideSchemaStructure,
+  guideSchemaType,
   guidePageFields,
   guideFieldDescription,
   guideCodePaths,
@@ -421,10 +423,7 @@ function FieldDetail({
     <div className="guide-field-detail" key={`${field.location}:${field.name}`}>
       <div>
         <code>{field.path}</code>
-        <span>
-          {schema.type || "object"}
-          {schema.nullable ? " | null" : ""}
-        </span>
+        <span>{guideSchemaType(schema)}</span>
         <span className={field.required ? "required" : "optional"}>
           {field.required
             ? field.depth > 0 || field.path.startsWith("[]")
@@ -494,8 +493,7 @@ function FieldDetail({
                   <dt>
                     <code>{child.path}</code>
                     <small>
-                      {child.schema.type || "object"}
-                      {child.schema.nullable ? " | null" : ""} ·{" "}
+                      {guideSchemaType(child.schema)} ·{" "}
                       {child.required ? t("required", "requis") : t("optional", "facultatif")}
                     </small>
                   </dt>
@@ -576,8 +574,7 @@ function FieldPicker({
                 </span>
               </span>
               <small>
-                {field.schema.type || "object"}
-                {field.schema.nullable ? " | null" : ""}
+                {guideSchemaType(field.schema)}
                 {field.required ? " *" : ""}
               </small>
             </button>
@@ -798,6 +795,10 @@ function EndpointContent({
       : undefined;
   const responseMedia = guideMedia(response?.content);
   const responseBody = publishedExample(responseMedia, responseExampleName);
+  const responseExample =
+    (responseExampleName && responseMedia?.examples?.[responseExampleName]) ||
+    Object.values(responseMedia?.examples || {})[0];
+  const lookupResponse = example.path.endsWith("/account-lookup") && responseCode.startsWith("2");
   const simulatedRejection =
     Object.keys(simulatedHeaders).length > 0 &&
     simulation?.stage === "request" &&
@@ -827,18 +828,12 @@ function EndpointContent({
   const [responseView, setResponseView] = useState<"example" | "structure">(
     example.responseFocus === "cryptoDetails" ? "structure" : "example",
   );
-  const cryptoFields =
-    example.responseFocus === "cryptoDetails"
-      ? schemaFields(
-          spec,
-          resolveGuideSchema(spec, responseMedia?.schema).properties?.cryptoDetails,
-          "response",
-        )
-      : [];
+  const canChooseResponseView =
+    responseCode.startsWith("2") && !!responseMedia?.schema && responseBody !== undefined;
   const showResponseStructure =
     responseCode.startsWith("2") &&
-    ((responseBody === undefined && !!responseMedia?.schema) ||
-      (responseView === "structure" && cryptoFields.length > 0));
+    !!responseMedia?.schema &&
+    (responseBody === undefined || responseView === "structure");
   const [view, setView] = useState<"json" | "curl">("json");
   const initialScope = example.fields[0]?.in || (body === undefined ? "header" : "body");
   const [scope, setScope] = useState<Scope>(initialScope);
@@ -1036,25 +1031,35 @@ function EndpointContent({
             }
             selectedKey={scope === "response" ? activeField?.path : undefined}
             caption={
-              showResponseStructure && example.responseFocus !== "cryptoDetails"
-                ? t(
-                    "Published schema: field types, not returned values. Optional delivery data depends on the product and current status.",
-                    "Schéma publié : types des champs, pas des valeurs retournées. Les données facultatives de livraison dépendent du produit et de l’état actuel.",
-                  )
-                : showResponseStructure
+              lookupResponse
+                ? showResponseStructure
                   ? t(
-                      "Full response structure with field types, not payment values. cryptoDetails is optional and omitted until instructions are ready; keep polling the same fondekaReference. Older snapshots may contain null.",
-                      "Structure complète avec les types des champs, pas des valeurs de paiement. cryptoDetails est facultatif et omis tant que les instructions ne sont pas prêtes ; poursuivez le suivi de la même fondekaReference. D’anciens instantanés peuvent contenir null.",
+                      "Published field types. Lookup enrichment is optional and varies by product, provider and environment. Missing flags or amounts are unknown, not false or zero; future optional fields remain allowed.",
+                      "Types des champs publiés. Les détails de recherche sont facultatifs et dépendent du produit, du fournisseur et de l’environnement. Un indicateur ou montant absent est inconnu, pas false ou zéro ; de futurs champs facultatifs restent autorisés.",
                     )
-                  : simulatedRejection
+                  : `${t("Illustrative lookup response", "Réponse de recherche illustrative")}${responseExample?.["x-bill-product-code"] ? ` · ${responseExample["x-bill-product-code"]}` : ""}. ${t(
+                      "Fictional account and values, not a live verification, guaranteed field set or price. Actual fields depend on the provider; SANDBOX fixtures can differ. This example does not correspond to a request sent from this browser.",
+                      "Compte et valeurs fictifs, sans vérification réelle, ensemble de champs ou prix garanti. Les champs réels dépendent du fournisseur ; les données SANDBOX peuvent différer. Cet exemple ne correspond pas à une requête envoyée depuis ce navigateur.",
+                    )}`
+                : showResponseStructure && example.responseFocus !== "cryptoDetails"
+                  ? t(
+                      "Published schema: field types, not returned values. Optional delivery data depends on the product and current status.",
+                      "Schéma publié : types des champs, pas des valeurs retournées. Les données facultatives de livraison dépendent du produit et de l’état actuel.",
+                    )
+                  : showResponseStructure
                     ? t(
-                        "Simulated rejection example: details.simulated is true. This page does not send the payment request.",
-                        "Exemple de refus simulé : details.simulated vaut true. Cette page n’envoie pas la demande de paiement.",
+                        "Full response structure with field types, not payment values. cryptoDetails is optional and omitted until instructions are ready; keep polling the same fondekaReference. Older snapshots may contain null.",
+                        "Structure complète avec les types des champs, pas des valeurs de paiement. cryptoDetails est facultatif et omis tant que les instructions ne sont pas prêtes ; poursuivez le suivi de la même fondekaReference. D’anciens instantanés peuvent contenir null.",
                       )
-                    : t(
-                        "Contract example, not the result of a request in this browser.",
-                        "Exemple du contrat, pas le résultat d’une requête dans ce navigateur.",
-                      )
+                    : simulatedRejection
+                      ? t(
+                          "Simulated rejection example: details.simulated is true. This page does not send the payment request.",
+                          "Exemple de refus simulé : details.simulated vaut true. Cette page n’envoie pas la demande de paiement.",
+                        )
+                      : t(
+                          "Contract example, not the result of a request in this browser.",
+                          "Exemple du contrat, pas le résultat d’une requête dans ce navigateur.",
+                        )
             }
           >
             <div className="guide-code-options">
@@ -1062,23 +1067,28 @@ function EndpointContent({
                 <label>
                   {t("Response example", "Exemple de réponse")}
                   <select
-                    aria-label={t("Response error code", "Code d’erreur de la réponse")}
+                    aria-label={t("Response example", "Exemple de réponse")}
                     value={
                       responseExampleName && responseMedia.examples[responseExampleName]
                         ? responseExampleName
                         : Object.keys(responseMedia.examples)[0]
                     }
-                    onChange={(event) => setResponseExampleName(event.target.value)}
+                    onChange={(event) => {
+                      setResponseExampleName(event.target.value);
+                      setResponseView("example");
+                    }}
                   >
                     {Object.keys(responseMedia.examples).map((name) => (
                       <option key={name} value={name}>
-                        {name}
+                        {lookupResponse && billLookupResponseLabels[name]
+                          ? billLookupResponseLabels[name][language === "fr" ? 1 : 0]
+                          : responseMedia.examples![name].summary || name}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
-              {cryptoFields.length > 0 && (
+              {canChooseResponseView && (
                 <div role="group" aria-label={t("Response view", "Vue de la réponse")}>
                   <button
                     type="button"
@@ -1086,7 +1096,9 @@ function EndpointContent({
                     onClick={() => {
                       setResponseView("structure");
                       setScope("response");
-                      setSelected("cryptoDetails");
+                      setSelected(
+                        example.responseFocus || (lookupResponse ? "additionalInfo" : undefined),
+                      );
                     }}
                   >
                     {t("Fields", "Champs")}

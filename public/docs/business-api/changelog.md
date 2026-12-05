@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Unreleased — Bill-account lookup documentation
+
+The OpenAPI account-lookup response now describes the optional `additionalInfo.address`, `subscriptions` and `paymentRequirements` groups and their known fields, while keeping future extensions allowed. Illustrative response profiles cover Canal+ selection, legacy TV renewal, SNEL city meters, utility selectors and minimal lookups. The generated Postman collection includes the same saved responses and matching example requests. Missing fields remain supported; no endpoint, response payload, payment behavior, authentication rule or migration changes. See [Customer lookup](guides/bill-payments.md#customer-lookup).
+
 ## Unreleased — Canal+ catalogue selection
 
 Rwanda and DRC TV purchases use account number plus catalogue offer/option codes. Clients need no fulfillment-operation enum, provider ID, legacy subscription number or provider-specific protocol. Owner-aware option reads support API-key authentication and account-specific activation. Direct API acceptance resolves and captures its execution flow, prepares its price snapshot and links the purchase before wallet funding. Idempotency hashes the submitted contract so retries reuse the accepted intent after backend flow changes. Confirmed receipts/webhooks expose the selected package/option, expiry and Canal+ confirmation as `providerReference`. Existing legacy TV operations, native requests/quote/review, pricing, reminders, refunds and launch flags are preserved. No new route, request field, environment variable or migration is needed. See [Canal+ catalogue selection](guides/bill-payments.md#canal-rwanda-and-drc).

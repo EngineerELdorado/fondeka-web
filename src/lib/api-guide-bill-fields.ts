@@ -202,14 +202,17 @@ export const billFieldDefinitions: Record<string, Definitions> = {
   },
   BillPayment: billPayment,
   Account: {
-    accountNumber: identity.accountNumber,
+    accountNumber: [
+      "Account, subscriber or meter identifier returned by lookup. Preserve leading zeros and keep the customer’s original input for the purchase, even if lookup returns a resolved identifier.",
+      "Identifiant de compte, d’abonné ou de compteur retourné par la recherche. Conservez les zéros initiaux et la saisie d’origine du client pour l’achat, même si la recherche retourne un identifiant résolu.",
+    ],
     name: [
-      "Customer name when returned by lookup. Some providers return minimal information.",
-      "Nom du client si retourné par la recherche. Certains fournisseurs donnent peu d’informations.",
+      "Optional customer/account display name. Some fallbacks echo the account number; this does not prove ownership or meter verification. A minimal response may omit name entirely.",
+      "Nom d’affichage facultatif du client ou du compte. Certaines réponses de repli reprennent le numéro de compte ; cela ne prouve ni la propriété ni la vérification du compteur. Une réponse minimale peut omettre name entièrement.",
     ],
     additionalInfo: [
-      "Relevant lookup data such as address, subscriptions or payment requirements. Select the needed values; do not copy display data blindly into a purchase. Internal costs and provider configuration are excluded.",
-      "Données pertinentes de recherche : adresse, abonnements ou exigences de paiement. Sélectionnez les valeurs utiles sans recopier aveuglément les données d’affichage dans un achat. Coûts internes et configuration fournisseur sont exclus.",
+      "Optional, extensible response groups: address, subscriptions and paymentRequirements can appear together, and empty additionalInfo is omitted. Handle fields independently and ignore unfamiliar optional fields. Missing amounts are not zero and missing flags are not false. These details are not a purchase-request template; internal costs and provider configuration are excluded.",
+      "Groupes de réponse facultatifs et extensibles : address, subscriptions et paymentRequirements peuvent être présents ensemble ; additionalInfo vide est omis. Traitez les champs indépendamment et ignorez les champs facultatifs inconnus. Un montant absent ne vaut pas zéro et un indicateur absent ne vaut pas false. Ces détails ne constituent pas un modèle de requête d’achat ; les coûts internes et la configuration fournisseur sont exclus.",
     ],
   },
   Lookup: {

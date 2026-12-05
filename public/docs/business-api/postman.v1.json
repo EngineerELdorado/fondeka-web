@@ -754,7 +754,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/{{billProductCode}}/account-lookup",
-            "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"METER-101\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -775,6 +775,213 @@
                   "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Canal+ offer/option selection",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_RWANDA/account-lookup",
+                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"24510215416082\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"24510215416082\",\n  \"additionalInfo\": {\n    \"address\": \"Example address\",\n    \"paymentRequirements\": {\n      \"offerRequired\": true,\n      \"optionRequired\": true\n    },\n    \"subscriptions\": [\n      {\n        \"canBeFlashRenewed\": false,\n        \"canBeRenewed\": false,\n        \"expiresAt\": \"2027-01-07T12:22:39Z\",\n        \"name\": \"Example current package\",\n        \"offerCode\": \"EXAMPLE_CURRENT_OFFER_CODE\"\n      }\n    ]\n  },\n  \"name\": \"Example Customer\"\n}"
+            },
+            {
+              "name": "TV using a legacy subscription number",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_DRC/account-lookup",
+                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"TV-EXAMPLE-101\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"TV-EXAMPLE-101\",\n  \"additionalInfo\": {\n    \"subscriptions\": [\n      {\n        \"canBeFlashRenewed\": false,\n        \"canBeRenewed\": true,\n        \"currency\": \"USD\",\n        \"expiresAt\": \"2027-01-07T12:22:39Z\",\n        \"name\": \"Example legacy package\",\n        \"offerCode\": \"EXAMPLE_OFFER\",\n        \"price\": 20,\n        \"subscriptionNumber\": \"EXAMPLE_SUBSCRIPTION\"\n      }\n    ]\n  },\n  \"name\": \"Example Customer\"\n}"
+            },
+            {
+              "name": "Minimal utility response without additionalInfo",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/VIRUNGA/account-lookup",
+                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"00001234567\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"00001234567\"\n}"
+            },
+            {
+              "name": "SNEL Goma: format-valid, unverified meter",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/SNEL_GOMA/account-lookup",
+                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"099000000000\",\n  \"additionalInfo\": {\n    \"paymentRequirements\": {\n      \"currency\": \"USD\",\n      \"maxAmount\": 227.27,\n      \"meterVerified\": false,\n      \"minAmount\": 2.28,\n      \"network\": \"GOMA\",\n      \"notice\": \"Check the city and meter before paying. Do not pay again while processing.\"\n    }\n  }\n}"
+            },
+            {
+              "name": "Utility selectors when returned by the configured biller",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/REGIDESO/account-lookup",
+                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"UTILITY-EXAMPLE-101\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"UTILITY-EXAMPLE-101\",\n  \"additionalInfo\": {\n    \"address\": \"Example address\",\n    \"paymentRequirements\": {\n      \"customerId\": \"EXAMPLE_CUSTOMER\",\n      \"requiresInvoice\": true,\n      \"serviceId\": \"EXAMPLE_SERVICE\"\n    }\n  },\n  \"name\": \"Example Customer\"\n}"
             }
           ]
         },

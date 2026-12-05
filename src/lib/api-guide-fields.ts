@@ -1,5 +1,6 @@
 import { resolveGuideSchema, type ApiSchema, type GuideSpec } from "./api-guide-contract";
 import type { GuideExample } from "./api-guide-content";
+import { billLookupResponseGroups } from "./api-guide-bill-lookup";
 import {
   billAdditionalInfoFields,
   billFieldDefinitions,
@@ -35,6 +36,23 @@ function catalogueTvExample(example: GuideExample) {
 
 type SchemaStructure = string | { [key: string]: SchemaStructure } | SchemaStructure[];
 
+/** Preserve scalar unions such as legacy number-or-string lookup amount hints. */
+export function guideSchemaType(schema: ApiSchema, depth = 0): string {
+  if (depth > 12) return "object";
+  const alternatives = schema.oneOf || schema.anyOf;
+  const types = schema.type
+    ? [
+        schema.type === "array" && schema.items
+          ? `array<${guideSchemaType(schema.items, depth + 1)}>`
+          : schema.type,
+      ]
+    : alternatives?.length
+      ? alternatives.flatMap((part) => guideSchemaType(part, depth + 1).split(" | "))
+      : ["object"];
+  if (schema.nullable) types.push("null");
+  return [...new Set(types)].join(" | ");
+}
+
 /** Complete schema shape; leaf values are type labels, never fabricated payment data. */
 export function guideSchemaStructure(spec: GuideSpec, schema?: ApiSchema): SchemaStructure {
   function shape(
@@ -44,7 +62,7 @@ export function guideSchemaStructure(spec: GuideSpec, schema?: ApiSchema): Schem
   ): SchemaStructure {
     const resolved = resolveGuideSchema(spec, value);
     const component = componentName(value) || componentName(resolved);
-    const type = `${resolved.type || "object"}${resolved.nullable ? " | null" : ""}`;
+    const type = guideSchemaType(resolved);
     if (depth > 12 || (component && ancestors.has(component))) return type;
     const next = new Set(ancestors);
     if (component) next.add(component);
@@ -512,6 +530,23 @@ export function guideFieldDescription(
   language: string,
   example?: GuideExample,
 ): { text: string; language: "en" | "fr" } {
+  if (field.location === "response") {
+    const group = billLookupResponseGroups.find((group) =>
+      field.component === "Subscription"
+        ? group.path === "additionalInfo.subscriptions[]"
+        : group.fields.some((item) => `${group.path}.${item.name}` === field.path),
+    );
+    const definition = group?.fields.find((item) =>
+      field.component === "Subscription"
+        ? item.name === field.name
+        : `${group.path}.${item.name}` === field.path,
+    );
+    if (definition)
+      return {
+        text: definition.description[language === "fr" ? 1 : 0],
+        language: language === "fr" ? "fr" : "en",
+      };
+  }
   if (field.extension) {
     const definition = billAdditionalInfoFields[field.name];
     return {

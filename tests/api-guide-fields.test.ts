@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   guideSchemaFields,
   guideSchemaStructure,
+  guideSchemaType,
   guidePageFields,
   guideFieldDescription,
   guideCodePaths,
@@ -67,6 +68,61 @@ test("every declared request and response property has an English and French exp
       }
     }
   }
+});
+
+test("lookup response enrichment stays optional, supports legacy scalar amounts and never becomes purchase input", () => {
+  const example = guideTrack("bill-payments").lessons.find(
+    (lesson) => lesson.id === "account-lookup",
+  )!.example!;
+  const operation = guideOperation(spec, example);
+  const responseSchema = guideMedia(operation.responses["200"].content)!.schema;
+  const response = guideSchemaFields(spec, responseSchema, "response");
+  for (const path of [
+    "additionalInfo.address",
+    "additionalInfo.paymentRequirements.offerRequired",
+    "additionalInfo.paymentRequirements.meterVerified",
+    "additionalInfo.paymentRequirements.notice",
+    "additionalInfo.subscriptions[].offerCode",
+    "additionalInfo.subscriptions[].expiresAt",
+    "additionalInfo.subscriptions[].canBeRenewed",
+  ]) {
+    const field = response.find((field) => field.path === path)!;
+    assert.ok(field, path);
+    assert.equal(field.required, false, path);
+    assert.equal(field.extension, undefined, path);
+  }
+  const shape = guideSchemaStructure(spec, responseSchema) as {
+    additionalInfo: { paymentRequirements: Record<string, unknown> };
+  };
+  for (const name of ["amount", "fixedAmount", "minAmount", "maxAmount"]) {
+    const field = response.find(
+      (field) => field.path === `additionalInfo.paymentRequirements.${name}`,
+    )!;
+    assert.equal(guideSchemaType(field.schema), "number | string");
+    assert.equal(shape.additionalInfo.paymentRequirements[name], "number | string");
+    assert.equal(field.required, false);
+  }
+  const denominations = response.find(
+    (field) => field.path === "additionalInfo.paymentRequirements.fixedAmounts",
+  )!;
+  assert.equal(guideSchemaType(denominations.schema), "array<number | string>");
+  assert.deepEqual(shape.additionalInfo.paymentRequirements.fixedAmounts, ["number | string"]);
+  assert.equal(
+    guideSchemaType({ oneOf: [{ type: "number" }, { type: "string" }], nullable: true }),
+    "number | string | null",
+  );
+  const account = spec.components.schemas.Account;
+  assert.deepEqual(account.properties!.additionalInfo.additionalProperties, {});
+  assert.deepEqual(
+    account.properties!.additionalInfo.properties!.paymentRequirements.additionalProperties,
+    {},
+  );
+  assert.deepEqual(
+    guideSchemaFields(spec, guideMedia(operation.requestBody?.content)?.schema, "body")
+      .map((field) => field.path)
+      .sort(),
+    ["accountNumber", "additionalInfo", "displayCurrency"],
+  );
 });
 
 test("bill guides expose optional purchase controls and explain receipt/reactivation inline fields", () => {

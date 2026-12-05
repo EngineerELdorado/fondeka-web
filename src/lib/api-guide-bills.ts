@@ -194,8 +194,8 @@ export const billPaymentsTrack: GuideTrack = {
       example("POST", `${product}/account-lookup`, "account"),
       [
         [
-          "Select the needed subscription, offer and payment requirements. Do not blindly copy lookup display data into a purchase. Subscription identifiers, prices, expiry, renewal availability and notes are retained; internal costs, FX rates and provider configuration are excluded.",
-          "Sélectionnez l’abonnement, l’offre et les exigences de paiement utiles. Ne recopiez pas aveuglément les données d’affichage dans un achat. Identifiants, prix, expiration, disponibilité de renouvellement et notes sont conservés ; coûts internes, taux FX et configuration fournisseur sont exclus.",
+          "SOCODEE, VIRUNGA, legacy SNEL and other eligible utilities can return only accountNumber, with an optional name, address or paymentRequirements. No product guarantees customer enrichment. A name can echo the identifier and does not prove ownership. Lookup starts no payment and returns no recharge token or purchased kWh; those belong to a completed receipt.",
+          "SOCODEE, VIRUNGA, l’ancien SNEL et les autres services éligibles peuvent retourner uniquement accountNumber, avec name, address ou paymentRequirements facultatifs. Aucun produit ne garantit ces détails client. Un nom peut reprendre l’identifiant et ne prouve pas la propriété. La recherche ne démarre aucun paiement et ne retourne ni jeton de recharge ni kWh achetés ; ceux-ci appartiennent au reçu terminé.",
         ],
         [
           "Canal+ Rwanda accepts a short subscriber number or a 14-digit equipment number; DRC accepts a 14-digit equipment number. Keep leading zeros and submit the same original number when paying. Match the current subscription’s offerCode to the catalogue, and use its returned expiry. A false legacy quick-renewal flag does not block offer selection.",

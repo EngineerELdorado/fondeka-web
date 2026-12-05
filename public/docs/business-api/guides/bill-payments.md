@@ -135,13 +135,158 @@ For an existing TV offer change, use `operation: "TV_CHANGE"` and include the se
 
 ## Customer lookup
 
+```http
+POST /business-api/v1/businesses/{businessId}/bill-products/{billProductCode}/account-lookup
+X-API-Key: <api-key>
+Content-Type: application/json
+```
+
 ```json
 {"accountNumber":"CUSTOMER-101","displayCurrency":"USD","additionalInfo":{"invoiceId":"INVOICE-1"}}
 ```
 
-Send this to `/bill-products/{billProductCode}/account-lookup`. `displayCurrency` and `additionalInfo` are optional. Lookup-specific extra data reaches the existing opaque metadata input; no payment is started.
+`displayCurrency` and request `additionalInfo` are optional. Lookup-specific extra data reaches the existing validated lookup metadata input. A lookup does not accept a payment or debit a wallet.
 
-The result contains `accountNumber`, `name` when available and optional `additionalInfo`. Additional data appears only when relevant, such as an address, subscriptions or payment requirements. Subscription details retain identifiers, offer/name, expiry, existing price/currency, renewal availability and an available customer-facing note. Provider configuration, internal costs and FX rates are omitted. Use returned payment requirements and the selected subscription/offer; do not blindly copy display data into a payment request.
+### Common response envelope
+
+The response has `accountNumber`, optional `name` and optional `additionalInfo`. An empty `additionalInfo` object is omitted. Its **response** fields describe the returned account and applicable payment requirements; they are not a payment-request template. Do not copy the whole response object into a purchase request.
+
+| Response field | JSON type | Meaning |
+| --- | --- | --- |
+| `accountNumber` | string | Account/subscriber/meter identifier returned by lookup. Preserve leading zeroes. Keep the customer's original input for the existing purchase contract. |
+| `name` | string, optional | Customer/account display name when returned. Some lookup fallbacks echo the account number; this is not proof of ownership or meter verification. |
+| `additionalInfo.address` | string, optional | Available customer address. |
+| `additionalInfo.subscriptions` | array of subscription objects, optional | Current TV subscription details when available. See the field table below. |
+| `additionalInfo.paymentRequirements` | object, optional | Relevant selection flags, biller selectors, amount hints/limits and notices. See the field table below. |
+
+These are optional, extensible response groups, not mutually exclusive types. Fields depend on the selected product, configured fulfillment flow, provider result and credential environment. A product code does not guarantee that customer details, a subscription or a particular requirement will be returned. Accept missing/empty groups, ignore unfamiliar optional fields and keep the rest of the response usable. Do not interpret a missing amount as zero, a missing flag as `false`, or a missing subscription as permission to guess a package.
+
+### Typical structures by bill product
+
+| Product/flow | Possible `additionalInfo` structure | Client handling |
+| --- | --- | --- |
+| `CANAL_PLUS_RWANDA`, `CANAL_PLUS_DRC`, offer/option selection flow | `address`, `subscriptions`, and `paymentRequirements` with `offerRequired: true` / `optionRequired: true` when the backend returns those requirements | Display available customer/current-package details. Read offers and the chosen offer's options, then submit their exact catalogue codes. Do not infer the purchased option from the lookup. |
+| TV using the legacy subscription-number flow | `address` and `subscriptions`; relevant `paymentRequirements` may also be present | Preserve returned subscription identifiers and renewal availability for that existing flow. Do not manufacture a subscription number if omitted. |
+| `SNEL_GOMA`, `SNEL_BUKAVU`, `SNEL_KINSHASA` | `paymentRequirements` with `network`, `meterVerified: false`, `notice`, and applicable LIVE `minAmount`, `maxAmount`, `currency` | Confirm the selected city and meter. Lookup checks format and cannot verify the meter or its owner. Read current limits rather than hardcoding example amounts. |
+| Other eligible electricity products, including `SOCODEE`, `VIRUNGA` and legacy `SNEL` | No `additionalInfo`, or available `address` / `paymentRequirements` | Keep minimal account-only responses usable. A name, amount hint or address depends on the configured provider and is not guaranteed for the product. |
+| Eligible water/other utility billers | No `additionalInfo`, or relevant `address` / `paymentRequirements`, such as `requiresInvoice`, `serviceId`, `customerId` or configured input/amount requirements | Collect only inputs required by the returned biller/offer and supported payment contract. Discovery still determines which products/categories are available. |
+
+These profiles describe possible lookup responses, not a supported-product allowlist or permission to pay. Future products use the same envelope and can add optional fields. Gift cards and unsupported categories do not become eligible because a client understands their metadata.
+
+### Subscription fields
+
+Each `additionalInfo.subscriptions[]` object can contain:
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `subscriptionNumber` | string, optional | Identifier for a legacy subscription-number flow. It may be absent from an offer/option selection lookup. |
+| `offerCode` | string, optional | Exact local catalogue code for the current offer, when resolved. Use a unique exact catalogue match for a default; retain the complete code, including `\|`. Never match translated names. |
+| `name` | string, optional | Current package display text, projected from the existing `mainOffer`. It may contain a localized explanation in parentheses. |
+| `expiresAt` | ISO-8601 timestamp string, optional | Available subscription expiry, projected from `endOfSubscription`. Do not calculate it from payment time. |
+| `price` | number, optional | Existing lookup/display price when available; not a final payment total, fee quote or price reservation. |
+| `currency` | string, optional | Currency associated with the returned subscription price. |
+| `canBeRenewed` | boolean | Existing renewal availability. A false legacy renewal flag does not prevent the documented Canal+ offer/option selection flow. |
+| `canBeFlashRenewed` | boolean | Existing quick-renewal availability; do not enable quick renewal without support. |
+| `note` | string, optional | Available customer-facing subscription note. |
+
+Nullable subscription fields are omitted when absent. Current-option details are not part of this Business API lookup projection. Read options from the selected offer's catalogue and retain the existing selection rules; an omitted option is not a known no-option choice.
+
+### Payment-requirement fields
+
+Every field below is optional and appears only when relevant data is supplied by the existing lookup. The server still validates the actual payment against current product, account, amount, currency and provider rules.
+
+| Field under `additionalInfo.paymentRequirements` | JSON type | Meaning |
+| --- | --- | --- |
+| `offerRequired`, `optionRequired` | boolean | Select the required offer/option from that product's catalogue. |
+| `serviceId`, `customerId` | string | Available biller selectors. Send only selectors required by that biller's documented payment inputs. These are not Fondeka database IDs. |
+| `requiresInvoice` | boolean | Invoice-based input is required when explicitly `true`; use the relevant invoice selector in the supported purchase contract. |
+| `requiredFields` | array of field descriptors | Configured biller input descriptors when available. Preserve their supplied structure; do not invent required inputs from a product name. |
+| `useLocalAmount` | boolean | Existing biller amount-input mode, when returned. |
+| `amountCurrencyCode` | string | Currency associated with biller amount input, when returned; distinct from the chosen wallet currency. |
+| `fixedAmount` | number | Configured denomination, when applicable. |
+| `fixedAmounts` | array of numbers | Available configured denominations, when applicable. |
+| `minAmount`, `maxAmount` | number | Applicable amount bounds. `minimum` / `maximum` metadata aliases are normalized to these names. |
+| `amount` | number or provider-supplied scalar | Available lookup amount hint. Do not treat it as an authoritative gross total or automatically initiate payment from it. |
+| `currency` | string | Currency for the associated lookup amount/limits, when returned. SNEL city LIVE limits use USD even when a different `displayCurrency` is requested. |
+| `network` | string | Fixed service-network indication, such as `GOMA`, `BKV` or `KINSHASA` for SNEL city products. A response value does not let a request override the selected product's city. |
+| `meterVerified` | boolean | Explicit meter-verification result. SNEL city lookup returns `false`; successful format validation is not meter verification. |
+| `notice` | string | Relevant customer-facing instruction or delivery notice. Render as plain text. |
+| `sandbox` | boolean | Synthetic lookup marker, when present. Credentials select the environment; this response field is not a request option. |
+
+Amount hints and limits do not establish fees, a free operation or a successful payment. Keep each amount with its returned currency and follow the existing direct-purchase validation/spend-cap contract. Provider configuration, credentials, internal costs and FX settings are not included in this response.
+
+### Example: Canal+ offer/option selection
+
+Illustrative response when customer and current-subscription details are available:
+
+```json
+{
+  "accountNumber": "24510215416082",
+  "name": "Example Customer",
+  "additionalInfo": {
+    "address": "Example address",
+    "subscriptions": [
+      {
+        "offerCode": "EXAMPLE_CURRENT_OFFER_CODE",
+        "name": "Example current package",
+        "expiresAt": "2027-01-07T12:22:39Z",
+        "canBeRenewed": false,
+        "canBeFlashRenewed": false
+      }
+    ],
+    "paymentRequirements": {
+      "offerRequired": true,
+      "optionRequired": true
+    }
+  }
+}
+```
+
+The names, identifiers, code and date are fictional. Use the actual returned catalogue codes and lookup facts. Missing customer/subscription details do not justify inventing them. A completed lookup does not submit a subscription purchase.
+
+### Example: SNEL city meter
+
+Illustrative LIVE `SNEL_GOMA` response; numeric limits and notice copy can change:
+
+```json
+{
+  "accountNumber": "099000000000",
+  "additionalInfo": {
+    "paymentRequirements": {
+      "network": "GOMA",
+      "meterVerified": false,
+      "minAmount": 2.28,
+      "maxAmount": 227.27,
+      "currency": "USD",
+      "notice": "Check the city and meter number before paying. Do not pay again while the payment is processing."
+    }
+  }
+}
+```
+
+`SNEL_BUKAVU` uses `BKV`; `SNEL_KINSHASA` uses `KINSHASA`. No customer name or subscription is invented. See [SNEL city electricity](#snel-city-electricity) for input validation, delivery and retry behavior.
+
+### Example: minimal utility lookup
+
+A provider may return only an identifier, with no optional enrichment:
+
+```json
+{"accountNumber":"00001234567"}
+```
+
+An available customer name can be returned separately:
+
+```json
+{"accountNumber":"00001234567","name":"Example Customer"}
+```
+
+Neither response implies zero fees, verified meter ownership or payment completion. Recharge tokens and actual purchased `kwh` belong to the completed payment receipt, not account lookup.
+
+### LIVE, SANDBOX and compatibility
+
+LIVE enrichment follows the configured provider and available data. SANDBOX can return synthetic subscriptions, amounts and `paymentRequirements.sandbox: true`, including shared test fixtures that do not mirror a biller's LIVE data. The manual Canal+ sandbox fixture uses `SANDBOX_OFFER`, with no invented legacy subscription number. SNEL city sandbox returns its fixed network, unverified-meter notice and sandbox marker without LIVE amount limits.
+
+Handle each returned field independently. Do not require `additionalInfo`, `address`, a subscription, price, expiry or limit for every lookup. Do not infer LIVE availability, current offers, future periods or financial success from a sandbox fixture. Keep existing catalogue, payment validation, idempotency, status and webhook behavior unchanged.
 
 ## SNEL city electricity
 

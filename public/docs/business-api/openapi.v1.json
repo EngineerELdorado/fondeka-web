@@ -106,9 +106,130 @@
           },
           "additionalInfo" : {
             "additionalProperties" : { },
+            "description" : "Optional extensible lookup enrichment. Canal+ can return address, subscriptions and offer/option requirements; SNEL city meters return unverified-meter/network/notice/limit metadata; other utilities can return selectors or no enrichment. None of these groups is guaranteed for every product or provider. Ignore unfamiliar optional fields.",
+            "properties" : {
+              "address" : {
+                "description" : "Available customer address; omitted when unavailable.",
+                "type" : "string"
+              },
+              "paymentRequirements" : {
+                "additionalProperties" : { },
+                "description" : "Optional biller requirements; fields vary by product, provider and environment. Missing flags/amounts are unknown, not false/zero. This is response metadata, not a payment-request template. Unknown future fields remain allowed.",
+                "properties" : {
+                  "amount" : {
+                    "description" : "Optional amount hint/limit; keep its associated currency. Not a gross total, fee calculation or permission to pay. Legacy providers can supply a scalar string.",
+                    "oneOf" : [ {
+                      "type" : "number"
+                    }, {
+                      "type" : "string"
+                    } ]
+                  },
+                  "amountCurrencyCode" : {
+                    "description" : "Biller input currency, distinct from the chosen wallet currency.",
+                    "type" : "string"
+                  },
+                  "currency" : {
+                    "description" : "Currency of the associated amount/limits. SNEL city LIVE limits use USD even when displayCurrency differs.",
+                    "type" : "string"
+                  },
+                  "customerId" : {
+                    "description" : "Optional biller customer selector, distinct from a Fondeka database ID.",
+                    "type" : "string"
+                  },
+                  "fixedAmount" : {
+                    "description" : "Optional fixedAmount hint/limit; keep its associated currency. Not a gross total, fee calculation or permission to pay. Legacy providers can supply a scalar string.",
+                    "oneOf" : [ {
+                      "type" : "number"
+                    }, {
+                      "type" : "string"
+                    } ]
+                  },
+                  "fixedAmounts" : {
+                    "description" : "Configured denominations when applicable; not payment totals.",
+                    "items" : {
+                      "oneOf" : [ {
+                        "type" : "number"
+                      }, {
+                        "type" : "string"
+                      } ]
+                    },
+                    "type" : "array"
+                  },
+                  "maxAmount" : {
+                    "description" : "Optional maxAmount hint/limit; keep its associated currency. Not a gross total, fee calculation or permission to pay. Legacy providers can supply a scalar string.",
+                    "oneOf" : [ {
+                      "type" : "number"
+                    }, {
+                      "type" : "string"
+                    } ]
+                  },
+                  "meterVerified" : {
+                    "description" : "Explicit verification result. SNEL city lookup returns false; successful format validation does not verify meter existence or ownership.",
+                    "type" : "boolean"
+                  },
+                  "minAmount" : {
+                    "description" : "Optional minAmount hint/limit; keep its associated currency. Not a gross total, fee calculation or permission to pay. Legacy providers can supply a scalar string.",
+                    "oneOf" : [ {
+                      "type" : "number"
+                    }, {
+                      "type" : "string"
+                    } ]
+                  },
+                  "network" : {
+                    "description" : "Fixed service-network indication, such as GOMA, BKV or KINSHASA. Cannot override the selected product's city.",
+                    "type" : "string"
+                  },
+                  "notice" : {
+                    "description" : "Optional customer-facing instruction/delivery notice; render as plain text.",
+                    "type" : "string"
+                  },
+                  "offerRequired" : {
+                    "description" : "Select the required offer from this product's current catalogue when explicitly true.",
+                    "type" : "boolean"
+                  },
+                  "optionRequired" : {
+                    "description" : "Select the required option from this product's current catalogue when explicitly true.",
+                    "type" : "boolean"
+                  },
+                  "requiredFields" : {
+                    "description" : "Available configured input descriptors. Preserve their supplied structure; do not infer fields from a product name.",
+                    "items" : {
+                      "additionalProperties" : { },
+                      "type" : "object"
+                    },
+                    "type" : "array"
+                  },
+                  "requiresInvoice" : {
+                    "description" : "Invoice input is required when explicitly true; use the supported invoice selector.",
+                    "type" : "boolean"
+                  },
+                  "sandbox" : {
+                    "description" : "Synthetic lookup marker when present. Credentials select the environment; this is not a request option.",
+                    "type" : "boolean"
+                  },
+                  "serviceId" : {
+                    "description" : "Optional biller service selector; use only for the corresponding supported payment contract.",
+                    "type" : "string"
+                  },
+                  "useLocalAmount" : {
+                    "description" : "Existing biller amount-input mode, when returned.",
+                    "type" : "boolean"
+                  }
+                },
+                "type" : "object"
+              },
+              "subscriptions" : {
+                "description" : "Available TV subscription facts, not purchased selections. May be absent; SANDBOX may use shared synthetic fixtures.",
+                "items" : {
+                  "$ref" : "#/components/schemas/Subscription"
+                },
+                "type" : "array"
+              }
+            },
             "type" : "object"
           },
           "name" : {
+            "description" : "Optional customer/account display name. Some fallbacks echo the account number; this is not proof of verification or ownership.",
             "type" : "string"
           }
         },
@@ -1160,6 +1281,49 @@
           },
           "simulationValue" : {
             "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Subscription" : {
+        "description" : "Optional current TV subscription facts. Missing values are omitted; lookup does not select or buy an offer. Current option details are not part of this projection.",
+        "properties" : {
+          "canBeFlashRenewed" : {
+            "description" : "Existing quick-renewal availability; do not enable unsupported quick renewal.",
+            "type" : "boolean"
+          },
+          "canBeRenewed" : {
+            "description" : "Legacy renewal availability; false does not prevent the documented Canal+ offer/option selection flow.",
+            "type" : "boolean"
+          },
+          "currency" : {
+            "description" : "Currency of the returned subscription price, when available.",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "Available subscription expiry, projected from endOfSubscription. Do not calculate it from payment time.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "Current package display text, projected from mainOffer. Never use translated names as selection identifiers.",
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "Optional customer-facing subscription note.",
+            "type" : "string"
+          },
+          "offerCode" : {
+            "description" : "Optional exact local catalogue code for the current offer. Preselect only a unique available code match; preserve the whole code.",
+            "type" : "string"
+          },
+          "price" : {
+            "description" : "Informational existing lookup/display price, not a final gross amount, fee quote or reservation.",
+            "type" : "number"
+          },
+          "subscriptionNumber" : {
+            "description" : "Optional legacy subscription identifier. Offer/option selection flows do not require or invent one.",
             "type" : "string"
           }
         },
@@ -5242,7 +5406,7 @@
     },
     "/business-api/v1/businesses/{businessId}/bill-products/{billProductCode}/account-lookup" : {
       "post" : {
-        "description" : "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits.",
+        "description" : "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.",
         "operationId" : "lookupBillAccount",
         "parameters" : [ {
           "description" : "Business ID associated with this API key. A foreign Business returns 403.",
@@ -5296,6 +5460,95 @@
           "200" : {
             "content" : {
               "*/*" : {
+                "examples" : {
+                  "canalSelection" : {
+                    "description" : "Illustrative response shape, not a live account, guaranteed product field set, price or verification result. Actual fields depend on configured fulfillment and provider data. SANDBOX is synthetic and can differ from these LIVE-shaped examples.",
+                    "summary" : "Canal+ offer/option selection",
+                    "value" : {
+                      "accountNumber" : "24510215416082",
+                      "additionalInfo" : {
+                        "address" : "Example address",
+                        "paymentRequirements" : {
+                          "offerRequired" : true,
+                          "optionRequired" : true
+                        },
+                        "subscriptions" : [ {
+                          "canBeFlashRenewed" : false,
+                          "canBeRenewed" : false,
+                          "expiresAt" : "2027-01-07T12:22:39Z",
+                          "name" : "Example current package",
+                          "offerCode" : "EXAMPLE_CURRENT_OFFER_CODE"
+                        } ]
+                      },
+                      "name" : "Example Customer"
+                    },
+                    "x-bill-product-code" : "CANAL_PLUS_RWANDA"
+                  },
+                  "legacyTv" : {
+                    "description" : "Illustrative response shape, not a live account, guaranteed product field set, price or verification result. Actual fields depend on configured fulfillment and provider data. SANDBOX is synthetic and can differ from these LIVE-shaped examples.",
+                    "summary" : "TV using a legacy subscription number",
+                    "value" : {
+                      "accountNumber" : "TV-EXAMPLE-101",
+                      "additionalInfo" : {
+                        "subscriptions" : [ {
+                          "canBeFlashRenewed" : false,
+                          "canBeRenewed" : true,
+                          "currency" : "USD",
+                          "expiresAt" : "2027-01-07T12:22:39Z",
+                          "name" : "Example legacy package",
+                          "offerCode" : "EXAMPLE_OFFER",
+                          "price" : 20,
+                          "subscriptionNumber" : "EXAMPLE_SUBSCRIPTION"
+                        } ]
+                      },
+                      "name" : "Example Customer"
+                    },
+                    "x-bill-product-code" : "CANAL_PLUS_DRC"
+                  },
+                  "minimalUtility" : {
+                    "description" : "Illustrative response shape, not a live account, guaranteed product field set, price or verification result. Actual fields depend on configured fulfillment and provider data. SANDBOX is synthetic and can differ from these LIVE-shaped examples.",
+                    "summary" : "Minimal utility response without additionalInfo",
+                    "value" : {
+                      "accountNumber" : "00001234567"
+                    },
+                    "x-bill-product-code" : "VIRUNGA"
+                  },
+                  "snelCity" : {
+                    "description" : "Illustrative response shape, not a live account, guaranteed product field set, price or verification result. Actual fields depend on configured fulfillment and provider data. SANDBOX is synthetic and can differ from these LIVE-shaped examples.",
+                    "summary" : "SNEL Goma: format-valid, unverified meter",
+                    "value" : {
+                      "accountNumber" : "099000000000",
+                      "additionalInfo" : {
+                        "paymentRequirements" : {
+                          "currency" : "USD",
+                          "maxAmount" : 227.27,
+                          "meterVerified" : false,
+                          "minAmount" : 2.28,
+                          "network" : "GOMA",
+                          "notice" : "Check the city and meter before paying. Do not pay again while processing."
+                        }
+                      }
+                    },
+                    "x-bill-product-code" : "SNEL_GOMA"
+                  },
+                  "utilityRequirements" : {
+                    "description" : "Illustrative response shape, not a live account, guaranteed product field set, price or verification result. Actual fields depend on configured fulfillment and provider data. SANDBOX is synthetic and can differ from these LIVE-shaped examples.",
+                    "summary" : "Utility selectors when returned by the configured biller",
+                    "value" : {
+                      "accountNumber" : "UTILITY-EXAMPLE-101",
+                      "additionalInfo" : {
+                        "address" : "Example address",
+                        "paymentRequirements" : {
+                          "customerId" : "EXAMPLE_CUSTOMER",
+                          "requiresInvoice" : true,
+                          "serviceId" : "EXAMPLE_SERVICE"
+                        }
+                      },
+                      "name" : "Example Customer"
+                    },
+                    "x-bill-product-code" : "REGIDESO"
+                  }
+                },
                 "schema" : {
                   "$ref" : "#/components/schemas/Account"
                 }

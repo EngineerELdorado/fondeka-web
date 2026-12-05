@@ -26,7 +26,15 @@ export type ApiSchema = {
 };
 type ApiMedia = {
   schema?: ApiSchema;
-  examples?: Record<string, { summary?: string; value: unknown }>;
+  examples?: Record<
+    string,
+    {
+      summary?: string;
+      description?: string;
+      value: unknown;
+      "x-bill-product-code"?: string;
+    }
+  >;
 };
 export type ApiResponse = {
   description: string;

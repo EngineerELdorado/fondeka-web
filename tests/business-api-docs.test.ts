@@ -269,6 +269,64 @@ test("Postman bill examples match the published contract and retain distinct ide
     assert.ok(names.has(name), name);
 });
 
+test("lookup examples match saved Postman responses and preserve product and account context", () => {
+  const operation =
+    spec.paths[
+      "/business-api/v1/businesses/{businessId}/bill-products/{billProductCode}/account-lookup"
+    ].post;
+  const examples = operation.responses["200"].content["*/*"].examples;
+  assert.deepEqual(Object.keys(examples).sort(), [
+    "canalSelection",
+    "legacyTv",
+    "minimalUtility",
+    "snelCity",
+    "utilityRequirements",
+  ]);
+  const collection = JSON.parse(read("postman.v1.json"));
+  const lookup = collection.item[0].item.find((item: { request: { url: string } }) =>
+    item.request.url.endsWith("/account-lookup"),
+  );
+  assert.equal(lookup.response.length, Object.keys(examples).length);
+  for (const example of Object.values(examples) as {
+    summary: string;
+    description: string;
+    value: { accountNumber: string };
+    "x-bill-product-code": string;
+  }[]) {
+    const saved = lookup.response.find(
+      (response: { name: string }) => response.name === example.summary,
+    );
+    assert.ok(saved, example.summary);
+    assert.deepEqual(JSON.parse(saved.body), example.value);
+    assert.equal(saved.code, 200);
+    assert.ok(
+      saved.originalRequest.url.endsWith(
+        `/bill-products/${example["x-bill-product-code"]}/account-lookup`,
+      ),
+    );
+    assert.equal(
+      JSON.parse(saved.originalRequest.body.raw).accountNumber,
+      example.value.accountNumber,
+    );
+    assert.equal(typeof example.value.accountNumber, "string");
+    assert.ok(
+      saved.header.some(
+        (header: { key: string; value: string }) =>
+          header.key === "Cache-Control" && header.value === "no-store",
+      ),
+    );
+    assert.match(example.description, /Illustrative response shape/);
+    assert.match(example.description, /SANDBOX is synthetic/);
+  }
+  assert.equal(examples.minimalUtility.value.additionalInfo, undefined);
+  assert.equal(examples.snelCity.value.name, undefined);
+  assert.equal(examples.snelCity.value.additionalInfo.paymentRequirements.meterVerified, false);
+  assert.equal(
+    examples.canalSelection.value.additionalInfo.subscriptions[0].subscriptionNumber,
+    undefined,
+  );
+});
+
 test("mobile money country rejections expose structured details and immediate sandbox simulations", () => {
   const errorCode = "MOBILE_MONEY_COUNTRY_NOT_ENABLED";
   assert.deepEqual(
