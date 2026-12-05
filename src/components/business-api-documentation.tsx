@@ -153,6 +153,7 @@ function LessonContent({
     lesson.exampleVariants?.find((item) => item.example.exampleName === exampleName) ||
     lesson.exampleVariants?.[0];
   const example = variant?.example || lesson.example;
+  const tips = variant?.tips ?? lesson.tips;
   const lessonIndex = track.lessons.indexOf(lesson);
   const last = lessonIndex === track.lessons.length - 1;
   const FlowIcon = icons[track.icon];
@@ -218,7 +219,7 @@ function LessonContent({
       {lesson.exampleVariants && variant && (
         <div className="guide-example-variants">
           <label>
-            {t("Operation", "Opération")}
+            {t("Example", "Exemple")}
             <select
               value={variant.example.exampleName}
               onChange={(event) => setExampleName(event.target.value)}
@@ -243,9 +244,9 @@ function LessonContent({
       )}
       {lesson.confirmation && <ApiGuideConfirmation examples={lesson.confirmation} setup={setup} />}
       {track.id === "quickstart" && <ApiGuideQuickstart setup={setup} />}
-      {lesson.tips && (
+      {tips && (
         <div className="guide-takeaways">
-          {lesson.tips.map((tip, index) => (
+          {tips.map((tip, index) => (
             <p key={index}>
               <span>
                 <Check size={14} />

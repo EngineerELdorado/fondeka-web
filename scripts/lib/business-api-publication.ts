@@ -2,6 +2,18 @@ import ts from "typescript";
 
 /** Keep portal guides self-contained when the source links to backend handoffs. */
 export function portalBusinessApiMarkdown(file: string, source: string): string {
+  if (file === "guides/bill-payments.md")
+    // Product activation is an administrator task, not a merchant integration step.
+    source = source
+      .replace(/^### Administrator activation\r?\n[\s\S]*?(?=^## |(?![\s\S]))/gm, "")
+      .replace(/^Administrator rollout requires[^\r\n]*(?:\r?\n){0,2}/gm, "");
+  if (file === "changelog.md")
+    source = source
+      .replace(" The Rwanda API opt-in is now discoverable in admin alongside DRC.", "")
+      .replace(
+        " Enable each product's Business API opt-in flag and normal availability/readiness controls.",
+        "",
+      );
   const previewNotice =
     "> Bill payments are available when enabled for your account. Check the API guides in your portal for availability.\n\n";
   return (
@@ -9,6 +21,14 @@ export function portalBusinessApiMarkdown(file: string, source: string): string 
       ? previewNotice
       : "") +
     source
+      .replace(
+        " using the [receipt document descriptor contract](../../client-provider-receipt-documents.md)",
+        "",
+      )
+      .replace(
+        "Automatic OSMOSE URL discovery is deferred, so the contract does not promise a document for every Canal+ purchase.",
+        "A document is not guaranteed for every purchase.",
+      )
       .replace(
         /^Fondeka must enable new LIVE API payments before your integration can submit them\.[^\n]+$/m,
         "LIVE API payments are enabled by default. No activation request is needed. If the API returns `403 BUSINESS_API_LIVE_PAYMENTS_DISABLED`, contact Fondeka support to restore LIVE access; you can continue testing in SANDBOX. Existing accepted payments remain readable, replayable and processed while new LIVE payments are blocked.",

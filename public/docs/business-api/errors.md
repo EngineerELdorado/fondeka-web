@@ -11,7 +11,7 @@ HTTP 202 is acceptance, not completion. The public payment status is `ACCEPTED`,
 
 ## Mobile Money country availability
 
-Mobile Money API collections, payouts and their quotes are enabled for DR Congo (`CD`) by default, in LIVE and SANDBOX. Congo-Brazzaville (`CG`) is a separate country and is not enabled by this default. Fondeka admins can change the global list or replace it for an account. The country comes from the selected payment method, independently of the caller's location, account residence or settlement currency. Crypto and wallet-funded bill payments retain their existing availability rules.
+New Mobile Money API collections and payouts are enabled for DR Congo (`CD`) by default, in LIVE and SANDBOX. Payment-method discovery and pricing quotes remain available across countries, including when no countries are enabled for transactions. A successful quote does not grant transaction access. Congo-Brazzaville (`CG`) is a separate country and is not enabled by this default. Fondeka admins can change the global list or replace it for an account. The country comes from the selected payment method, independently of the caller's location, account residence or settlement currency. Crypto and wallet-funded bill payments retain their existing availability rules.
 
 An unavailable country returns **HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED`**, before accepting a new payment, debiting/reserving funds, creating a provider request or queuing its webhook:
 
@@ -33,7 +33,7 @@ An unavailable country returns **HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED`**, 
 
 Use the effective available countries in the response and contact Fondeka support to request others. An empty list means no Mobile Money API countries are currently enabled for that account. A payment method with missing country configuration is also rejected; `requestedCountryCode` may then be absent. Do not repeatedly retry without a configuration change. A rejected intent has not reserved its idempotency key; keep the original intent when retrying after enablement.
 
-Previously accepted transactions continue processing and delivering signed webhooks. Status reads and identical idempotent replays remain available after country removal. No new request fields, keys, API version or webhook changes are needed. The portal's account-specific API catalogue filters out unavailable countries; the public guide catalogue uses the global list.
+Previously accepted transactions continue processing and delivering signed webhooks. Status reads and identical idempotent replays remain available after country removal. No new request fields, keys, API version or webhook changes are needed. The portal's account-specific API catalogue and the public guide catalogue retain configured available methods and pricing from all countries. Country restrictions are checked when creating a new transaction, not when browsing or quoting.
 
 ## Request rate limits
 

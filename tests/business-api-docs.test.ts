@@ -191,6 +191,84 @@ test("new backend handoff links resolve to published portal documentation", () =
   assert.equal(portalBusinessApiMarkdown("changelog.md", published), published);
 });
 
+test("bill publication keeps merchant SNEL guidance and receipt documents without administrator instructions", () => {
+  const source = [
+    "# Bill payments",
+    "### Canal+ Rwanda and DRC",
+    "Submit the catalogue offer and option codes.",
+    "Administrator rollout requires private fulfillment credentials and business_api.bill_payments.television.ready.",
+    "### Legacy TV example",
+    "Retain the legacy subscription-number flow where applicable.",
+    "## SNEL city electricity",
+    "Use SNEL_GOMA and keep the original payment reference.",
+    "### Administrator activation",
+    "Apply private-migration.sql and enable business_api.bill_products.snel_goma.enabled.",
+    "## Status, receipts and webhooks",
+    "An available original provider PDF may optionally enrich `receipt.providerDocuments` using the [receipt document descriptor contract](../../client-provider-receipt-documents.md).",
+  ].join("\n\n");
+  for (const ending of ["", "\n\n### Administrator activation\n\nPrivate deployment steps."]) {
+    const published = portalBusinessApiMarkdown("guides/bill-payments.md", source + ending);
+    assert.match(published, /Use SNEL_GOMA and keep the original payment reference/);
+    assert.match(published, /### Legacy TV example/);
+    assert.match(published, /## Status, receipts and webhooks/);
+    assert.match(published, /receipt\.providerDocuments/);
+    assert.doesNotMatch(
+      published,
+      /Administrator activation|Administrator rollout|private fulfillment|private-migration|business_api\.|Private deployment|client-provider-receipt-documents/,
+    );
+    assert.equal(portalBusinessApiMarkdown("guides/bill-payments.md", published), published);
+  }
+  const changelog = portalBusinessApiMarkdown(
+    "changelog.md",
+    "Canal+ receipts expose providerReference. The Rwanda API opt-in is now discoverable in admin alongside DRC. SNEL uses the existing bill endpoints. Enable each product's Business API opt-in flag and normal availability/readiness controls.",
+  );
+  assert.match(changelog, /Canal\+ receipts expose providerReference/);
+  assert.match(changelog, /SNEL uses the existing bill endpoints/);
+  assert.doesNotMatch(changelog, /admin|opt-in flag/);
+  assert.equal(portalBusinessApiMarkdown("changelog.md", changelog), changelog);
+});
+
+test("Postman bill examples match the published contract and retain distinct idempotent intents", () => {
+  const collection = JSON.parse(read("postman.v1.json"));
+  const group = collection.item.find((item: { name: string }) => item.name === "Bill payments");
+  const paymentUrl = "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments";
+  const choices = group.item.filter(
+    (item: { request: { method: string; url: string } }) =>
+      item.request.method === "POST" && item.request.url === paymentUrl,
+  );
+  const examples =
+    spec.paths["/business-api/v1/businesses/{businessId}/bill-payments"].post.requestBody.content[
+      "application/json"
+    ].examples;
+  assert.equal(choices.length, Object.keys(examples).length);
+  const names = new Set<string>();
+  for (const selection of choices) {
+    const name = selection.name.split(" — ").at(-1);
+    assert.ok(!names.has(name), name);
+    names.add(name);
+    assert.ok(
+      selection.request.header.some(
+        (header: { key: string; value: string }) =>
+          header.key === "Idempotency-Key" &&
+          header.value === `{{intent}}:createBillPayment:${name}`,
+      ),
+    );
+    assert.deepEqual(JSON.parse(selection.request.body.raw), examples[name].value);
+    if (/^tv(?:Renewal|Change)$/.test(name))
+      assert.match(selection.request.description, /Legacy TV/);
+  }
+  for (const name of [
+    "snelGOMA",
+    "snelBUKAVU",
+    "snelKINSHASA",
+    "tvRwandaNoOption",
+    "tvRwandaWithOption",
+    "tvDRCNoOption",
+    "tvDRCWithOption",
+  ])
+    assert.ok(names.has(name), name);
+});
+
 test("mobile money country rejections expose structured details and immediate sandbox simulations", () => {
   const errorCode = "MOBILE_MONEY_COUNTRY_NOT_ENABLED";
   assert.deepEqual(
@@ -200,6 +278,27 @@ test("mobile money country rejections expose structured details and immediate sa
   const base = "/business-api/v1/businesses/{businessId}";
   for (const path of ["collections", "payouts", "collections/quote", "payouts/quote"]) {
     const operation = spec.paths[`${base}/${path}`].post;
+    const body = operation.requestBody.content["application/json"].examples.mobileMoney.value;
+    assert.equal(body.paymentMethodName, "MPESA_DRC");
+    assert.match(body.accountRef, /^\+243/);
+    const countryErrors = [
+      errorCode,
+      "CROSS_BORDER_TRANSACTION_DISABLED",
+      "TRANSACTION_COUNTRY_REQUIRED",
+    ];
+    if (path.endsWith("/quote")) {
+      for (const code of countryErrors) {
+        assert.ok(!operation.responses[403].content["application/json"].examples[code]);
+        for (const environment of ["LIVE", "SANDBOX"])
+          assert.ok(
+            !operation["x-error-codes"][environment].some(
+              (entry: { errorCode: string }) => entry.errorCode === code,
+            ),
+          );
+        assert.ok(!operation["x-simulatable-error-codes"].includes(code));
+      }
+      continue;
+    }
     const error = operation.responses[403].content["application/json"].examples[errorCode].value;
     assert.equal(error.errorCode, errorCode);
     assert.equal(error.status, 403);
@@ -209,25 +308,29 @@ test("mobile money country rejections expose structured details and immediate sa
       availableCountries: [{ code: "CD", name: "DR Congo" }],
       contactSupport: true,
     });
-    const live = operation["x-error-codes"].LIVE.find(
-      (entry: { errorCode: string }) => entry.errorCode === errorCode,
-    );
-    const sandbox = operation["x-error-codes"].SANDBOX.find(
-      (entry: { errorCode: string }) => entry.errorCode === errorCode,
-    );
-    assert.equal(live.httpStatus, 403);
-    assert.equal(live.simulatable, false);
-    assert.equal(sandbox.httpStatus, 403);
-    assert.equal(sandbox.simulatable, true);
-    assert.equal(sandbox.simulationValue, errorCode);
-    assert.ok(
-      !operation["x-processing-errors"].some(
-        (entry: { errorCode: string }) => entry.errorCode === errorCode,
-      ),
-    );
-    const body = operation.requestBody.content["application/json"].examples.mobileMoney.value;
-    assert.equal(body.paymentMethodName, "MPESA_DRC");
-    assert.match(body.accountRef, /^\+243/);
+    for (const code of countryErrors) {
+      const live = operation["x-error-codes"].LIVE.find(
+        (entry: { errorCode: string }) => entry.errorCode === code,
+      );
+      const sandbox = operation["x-error-codes"].SANDBOX.find(
+        (entry: { errorCode: string }) => entry.errorCode === code,
+      );
+      assert.equal(live.httpStatus, 403);
+      assert.equal(live.simulatable, false);
+      assert.equal(sandbox.httpStatus, 403);
+      assert.equal(sandbox.simulatable, true);
+      assert.equal(sandbox.simulationValue, code);
+      assert.equal(
+        operation.responses[403].content["application/json"].examples[code].value.errorCode,
+        code,
+      );
+      assert.ok(operation["x-simulatable-error-codes"].includes(code));
+      assert.ok(
+        !operation["x-processing-errors"].some(
+          (entry: { errorCode: string }) => entry.errorCode === code,
+        ),
+      );
+    }
   }
   const postman = JSON.parse(read("postman.v1.json"));
   const payments = postman.item.find((group: { name: string }) => group.name === "Payments");

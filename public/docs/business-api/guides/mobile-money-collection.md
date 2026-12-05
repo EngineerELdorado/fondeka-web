@@ -1,6 +1,6 @@
 # Collect mobile money
 
-Mobile Money API access defaults to DR Congo (`CD`), in both LIVE and SANDBOX. Other countries require Fondeka enablement globally or for your account. An unavailable method country returns HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED` with the effective available countries; contact Fondeka support to request additional markets. See [country availability and recovery](../errors.md#mobile-money-country-availability).
+New Mobile Money API transactions default to DR Congo (`CD`), in both LIVE and SANDBOX. You can browse configured available methods and request pricing quotes for all countries. Creating a transaction in another country requires Fondeka enablement globally or for your account, even after a successful quote. An unavailable transaction country returns HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED` with the effective available countries; contact Fondeka support to request additional markets. See [country availability and recovery](../errors.md#mobile-money-country-availability).
 
 Before starting, complete the [sandbox quickstart](../quickstart.md). Use the payment-method enum for the intended operator/country/currency, not its translated label or provider name.
 

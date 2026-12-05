@@ -474,7 +474,7 @@
           "required" : [ "paymentMethodId" ],
           "type" : "object"
         } ],
-        "description" : "Fiat-priced collection/payout. Supply paymentMethodName or its legacy ID. Crypto additionally requires a compatible networkName/networkId. Mobile money requires accountRef; all payouts require a destination. Mobile Money methods must belong to an enabled country for the owning account (default CD); rejected attempts return 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries and contact instructions. Enum membership does not guarantee route/currency/network availability. Use the destination-aware quote endpoints and optional maxFee/maxGrossAmount price caps before acceptance.",
+        "description" : "Fiat-priced collection/payout. Supply paymentMethodName or its legacy ID. Crypto additionally requires a compatible networkName/networkId. Mobile money requires accountRef; all payouts require a destination. When creating a transaction, Mobile Money methods must belong to an enabled country for the owning account (default CD); rejected attempts return 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries and contact instructions. Country enablement does not restrict pricing quotes or payment-method discovery. Independently, when cross-border transactions are disabled for the owning account, Mobile Money must use the account's registered country; otherwise creation returns 403 CROSS_BORDER_TRANSACTION_DISABLED (or TRANSACTION_COUNTRY_REQUIRED when country information is missing). Enum membership does not guarantee route/currency/network availability. Use the destination-aware quote endpoints and optional maxFee/maxGrossAmount price caps before acceptance.",
         "properties" : {
           "accountRef" : {
             "description" : "Payer phone for mobile-money collection; recipient phone or crypto address for payout. Phone numbers should use international +country-code format. Optional for crypto collection.",
@@ -1204,7 +1204,7 @@
       "name" : "Fondeka",
       "url" : "https://www.fondeka.com"
     },
-    "description" : "Collect and pay out through mobile money and crypto, and pay bills from account fiat wallets. API keys select LIVE or SANDBOX on the same URLs. Merchant endpoints do not use customer JWTs or device sessions. HTTP 202 accepts queued work; only confirmed completion represents a successful payment. Mobile Money API countries default to DR Congo (CD), with admin-managed global settings and per-account replacement overrides in both environments. Sandbox uses virtual wallets and deterministic fixtures without real providers. All merchant endpoints have shared business/API-key request limits. On HTTP 429, honor Retry-After and use backoff; keep payment idempotency keys unchanged. The /v1 path is the API major version; info.version versions this documentation contract.",
+    "description" : "Collect and pay out through mobile money and crypto, and pay bills from account fiat wallets. API keys select LIVE or SANDBOX on the same URLs. Merchant endpoints do not use customer JWTs or device sessions. HTTP 202 accepts queued work; only confirmed completion represents a successful payment. Mobile Money API countries default to DR Congo (CD), with admin-managed global settings and per-account replacement overrides in both environments. Country restrictions apply only to new collections and payouts; payment-method discovery and pricing remain available across countries. Sandbox uses virtual wallets and deterministic fixtures without real providers. All merchant endpoints have shared business/API-key request limits. On HTTP 429, honor Retry-After and use backoff; keep payment idempotency keys unchanged. The /v1 path is the API major version; info.version versions this documentation contract.",
     "title" : "Fondeka Business API",
     "version" : "1.8.0"
   },
@@ -1671,7 +1671,7 @@
             "$ref" : "#/components/callbacks/TerminalPaymentEvent"
           }
         },
-        "description" : "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable provider execution. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by the existing signed webhook delivery system as business_api.bill_payment.completed/failed.",
+        "description" : "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.",
         "operationId" : "createBillPayment",
         "parameters" : [ {
           "description" : "Business ID associated with this API key. A foreign Business returns 403.",
@@ -1722,6 +1722,33 @@
                     "currency" : "USD"
                   }
                 },
+                "snelBUKAVU" : {
+                  "summary" : "SNEL BUKAVU; fixed network, unverified meter and delayed token delivery",
+                  "value" : {
+                    "accountNumber" : "099000000000",
+                    "amount" : 10.0,
+                    "billProductCode" : "SNEL_BUKAVU",
+                    "currency" : "USD"
+                  }
+                },
+                "snelGOMA" : {
+                  "summary" : "SNEL GOMA; fixed network, unverified meter and delayed token delivery",
+                  "value" : {
+                    "accountNumber" : "099000000000",
+                    "amount" : 10.0,
+                    "billProductCode" : "SNEL_GOMA",
+                    "currency" : "USD"
+                  }
+                },
+                "snelKINSHASA" : {
+                  "summary" : "SNEL KINSHASA; fixed network, unverified meter and delayed token delivery",
+                  "value" : {
+                    "accountNumber" : "099000000000",
+                    "amount" : 10.0,
+                    "billProductCode" : "SNEL_KINSHASA",
+                    "currency" : "USD"
+                  }
+                },
                 "standard" : {
                   "summary" : "Any supported bill: product, account and amount",
                   "value" : {
@@ -1733,7 +1760,7 @@
                   }
                 },
                 "tvChange" : {
-                  "summary" : "TV offer change through the same endpoint",
+                  "summary" : "Legacy TV offer change for products using a subscription number",
                   "value" : {
                     "accountNumber" : "SUBSCRIBER-101",
                     "additionalInfo" : {
@@ -1747,8 +1774,34 @@
                     "currency" : "USD"
                   }
                 },
+                "tvDRCNoOption" : {
+                  "summary" : "Canal+ DRC without an add-on; replace sandbox codes and prices with LIVE catalogue values",
+                  "value" : {
+                    "accountNumber" : "23900411173034",
+                    "additionalInfo" : {
+                      "offerCode" : "SANDBOX_OFFER",
+                      "optionCode" : "SANDBOX_NO_OPTION"
+                    },
+                    "amount" : 10.0,
+                    "billProductCode" : "CANAL_PLUS_DRC",
+                    "currency" : "USD"
+                  }
+                },
+                "tvDRCWithOption" : {
+                  "summary" : "Canal+ DRC with an add-on; replace sandbox codes and prices with LIVE catalogue values",
+                  "value" : {
+                    "accountNumber" : "23900411173034",
+                    "additionalInfo" : {
+                      "offerCode" : "SANDBOX_OFFER",
+                      "optionCode" : "SANDBOX_OPTION"
+                    },
+                    "amount" : 10.0,
+                    "billProductCode" : "CANAL_PLUS_DRC",
+                    "currency" : "USD"
+                  }
+                },
                 "tvRenewal" : {
-                  "summary" : "TV renewal through the same endpoint",
+                  "summary" : "Legacy TV renewal for products using a subscription number",
                   "value" : {
                     "accountNumber" : "SUBSCRIBER-101",
                     "additionalInfo" : {
@@ -1757,6 +1810,32 @@
                     },
                     "amount" : 10.0,
                     "billProductCode" : "CANAL_PLUS_DRC",
+                    "currency" : "USD"
+                  }
+                },
+                "tvRwandaNoOption" : {
+                  "summary" : "Canal+ Rwanda without an add-on; replace sandbox codes and prices with LIVE catalogue values",
+                  "value" : {
+                    "accountNumber" : "35385357",
+                    "additionalInfo" : {
+                      "offerCode" : "SANDBOX_OFFER",
+                      "optionCode" : "SANDBOX_NO_OPTION"
+                    },
+                    "amount" : 10.0,
+                    "billProductCode" : "CANAL_PLUS_RWANDA",
+                    "currency" : "USD"
+                  }
+                },
+                "tvRwandaWithOption" : {
+                  "summary" : "Canal+ Rwanda with an add-on; replace sandbox codes and prices with LIVE catalogue values",
+                  "value" : {
+                    "accountNumber" : "35385357",
+                    "additionalInfo" : {
+                      "offerCode" : "SANDBOX_OFFER",
+                      "optionCode" : "SANDBOX_OPTION"
+                    },
+                    "amount" : 10.0,
+                    "billProductCode" : "CANAL_PLUS_RWANDA",
                     "currency" : "USD"
                   }
                 }
@@ -3829,7 +3908,7 @@
     },
     "/business-api/v1/businesses/{businessId}/bill-payments/{reference}/receipt" : {
       "get" : {
-        "description" : "Returns only allowlisted delivery fields. Tokens are present when supplied by the provider. A sandbox token is a nonpayable test marker.",
+        "description" : "Returns only allowlisted delivery fields. Electricity tokens and kwh are present when supplied by the provider after completion. A sandbox token is a nonpayable test marker; SNEL sandbox kwh uses the synthetic electricity estimate fixture, never a real sale.",
         "operationId" : "getBillReceipt",
         "parameters" : [ {
           "description" : "Business ID associated with this API key. A foreign Business returns 403.",
@@ -5163,7 +5242,7 @@
     },
     "/business-api/v1/businesses/{businessId}/bill-products/{billProductCode}/account-lookup" : {
       "post" : {
-        "description" : "Read-only customer lookup, including TV subscription metadata. No payment is started. SANDBOX returns explicitly synthetic account details without provider calls.",
+        "description" : "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits.",
         "operationId" : "lookupBillAccount",
         "parameters" : [ {
           "description" : "Business ID associated with this API key. A foreign Business returns 403.",
@@ -7809,6 +7888,16 @@
                       "statusCode" : 403
                     }
                   },
+                  "CROSS_BORDER_TRANSACTION_DISABLED" : {
+                    "description" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+                    "value" : {
+                      "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+                      "message" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+                      "requestId" : "22222222-2222-4222-8222-222222222222",
+                      "status" : 403,
+                      "statusCode" : 403
+                    }
+                  },
                   "MOBILE_MONEY_COUNTRY_NOT_ENABLED" : {
                     "description" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
                     "value" : {
@@ -7823,6 +7912,16 @@
                       },
                       "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
                       "message" : "Mobile Money API payments are not enabled for this payment method's country. Available countries for your account: DR Congo (CD). Contact Fondeka support to request access to other countries.",
+                      "requestId" : "22222222-2222-4222-8222-222222222222",
+                      "status" : 403,
+                      "statusCode" : 403
+                    }
+                  },
+                  "TRANSACTION_COUNTRY_REQUIRED" : {
+                    "description" : "Use a test account with domestic-only policy and missing country information.",
+                    "value" : {
+                      "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+                      "message" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
                       "requestId" : "22222222-2222-4222-8222-222222222222",
                       "status" : 403,
                       "statusCode" : 403
@@ -8094,6 +8193,18 @@
             "httpStatus" : 403,
             "simulatable" : false
           }, {
+            "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+            "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+            "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+            "httpStatus" : 403,
+            "simulatable" : false
+          }, {
+            "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+            "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+            "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+            "httpStatus" : 403,
+            "simulatable" : false
+          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -8247,6 +8358,20 @@
             "httpStatus" : 403,
             "simulatable" : true,
             "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
+          }, {
+            "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+            "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+            "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+            "httpStatus" : 403,
+            "simulatable" : true,
+            "simulationValue" : "CROSS_BORDER_TRANSACTION_DISABLED"
+          }, {
+            "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+            "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+            "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+            "httpStatus" : 403,
+            "simulatable" : true,
+            "simulationValue" : "TRANSACTION_COUNTRY_REQUIRED"
           }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
@@ -8411,7 +8536,7 @@
           "simulatable" : true,
           "simulationValue" : "CRYPTO_CONFIRMATIONS_PENDING"
         } ],
-        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "INVALID_IDEMPOTENCY_KEY", "IDEMPOTENCY_CONFLICT", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "BUSINESS_API_LIVE_PAYMENTS_DISABLED", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "INVALID_DESTINATION", "PAYMENT_NOT_APPROVED", "PAYER_INSUFFICIENT_FUNDS", "PROVIDER_UNAVAILABLE", "PAYMENT_EXPIRED", "PAYMENT_CANCELLED", "CRYPTO_INVOICE_EXPIRED", "CRYPTO_NETWORK_UNAVAILABLE", "CRYPTO_CONFIRMATIONS_PENDING" ]
+        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "INVALID_IDEMPOTENCY_KEY", "IDEMPOTENCY_CONFLICT", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "CROSS_BORDER_TRANSACTION_DISABLED", "TRANSACTION_COUNTRY_REQUIRED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "BUSINESS_API_LIVE_PAYMENTS_DISABLED", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "INVALID_DESTINATION", "PAYMENT_NOT_APPROVED", "PAYER_INSUFFICIENT_FUNDS", "PROVIDER_UNAVAILABLE", "PAYMENT_EXPIRED", "PAYMENT_CANCELLED", "CRYPTO_INVOICE_EXPIRED", "CRYPTO_NETWORK_UNAVAILABLE", "CRYPTO_CONFIRMATIONS_PENDING" ]
       }
     },
     "/business-api/v1/businesses/{businessId}/collections/quote" : {
@@ -8648,25 +8773,6 @@
                     "value" : {
                       "errorCode" : "BUSINESS_TOOLS_ACCESS_REQUIRED",
                       "message" : "The owner's Business Tools entitlement is required.",
-                      "requestId" : "22222222-2222-4222-8222-222222222222",
-                      "status" : 403,
-                      "statusCode" : 403
-                    }
-                  },
-                  "MOBILE_MONEY_COUNTRY_NOT_ENABLED" : {
-                    "description" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-                    "value" : {
-                      "details" : {
-                        "availableCountries" : [ {
-                          "code" : "CD",
-                          "name" : "DR Congo"
-                        } ],
-                        "availableCountryCodes" : [ "CD" ],
-                        "contactSupport" : true,
-                        "requestedCountryCode" : "KE"
-                      },
-                      "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-                      "message" : "Mobile Money API payments are not enabled for this payment method's country. Available countries for your account: DR Congo (CD). Contact Fondeka support to request access to other countries.",
                       "requestId" : "22222222-2222-4222-8222-222222222222",
                       "status" : 403,
                       "statusCode" : 403
@@ -8910,12 +9016,6 @@
             "httpStatus" : 403,
             "simulatable" : false
           }, {
-            "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-            "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-            "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-            "httpStatus" : 403,
-            "simulatable" : false
-          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -9043,13 +9143,6 @@
             "simulatable" : true,
             "simulationValue" : "BLACKLISTED"
           }, {
-            "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-            "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-            "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-            "httpStatus" : 403,
-            "simulatable" : true,
-            "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
-          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -9143,7 +9236,7 @@
           } ]
         },
         "x-processing-errors" : [ ],
-        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE" ]
+        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE" ]
       }
     },
     "/business-api/v1/businesses/{businessId}/error-codes" : {
@@ -9317,6 +9410,20 @@
                           "httpStatus" : 403,
                           "simulatable" : true,
                           "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
+                        }, {
+                          "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+                          "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+                          "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+                          "httpStatus" : 403,
+                          "simulatable" : true,
+                          "simulationValue" : "CROSS_BORDER_TRANSACTION_DISABLED"
+                        }, {
+                          "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+                          "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+                          "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+                          "httpStatus" : 403,
+                          "simulatable" : true,
+                          "simulationValue" : "TRANSACTION_COUNTRY_REQUIRED"
                         }, {
                           "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
                           "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
@@ -9549,6 +9656,20 @@
                           "simulatable" : true,
                           "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
                         }, {
+                          "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+                          "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+                          "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+                          "httpStatus" : 403,
+                          "simulatable" : true,
+                          "simulationValue" : "CROSS_BORDER_TRANSACTION_DISABLED"
+                        }, {
+                          "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+                          "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+                          "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+                          "httpStatus" : 403,
+                          "simulatable" : true,
+                          "simulationValue" : "TRANSACTION_COUNTRY_REQUIRED"
+                        }, {
                           "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
                           "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
                           "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -9724,13 +9845,6 @@
                           "simulatable" : true,
                           "simulationValue" : "BLACKLISTED"
                         }, {
-                          "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-                          "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-                          "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-                          "httpStatus" : 403,
-                          "simulatable" : true,
-                          "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
-                        }, {
                           "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
                           "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
                           "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -9877,13 +9991,6 @@
                           "httpStatus" : 403,
                           "simulatable" : true,
                           "simulationValue" : "BLACKLISTED"
-                        }, {
-                          "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-                          "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-                          "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-                          "httpStatus" : 403,
-                          "simulatable" : true,
-                          "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
                         }, {
                           "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
                           "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
@@ -12702,6 +12809,16 @@
                       "statusCode" : 403
                     }
                   },
+                  "CROSS_BORDER_TRANSACTION_DISABLED" : {
+                    "description" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+                    "value" : {
+                      "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+                      "message" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+                      "requestId" : "22222222-2222-4222-8222-222222222222",
+                      "status" : 403,
+                      "statusCode" : 403
+                    }
+                  },
                   "MOBILE_MONEY_COUNTRY_NOT_ENABLED" : {
                     "description" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
                     "value" : {
@@ -12716,6 +12833,16 @@
                       },
                       "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
                       "message" : "Mobile Money API payments are not enabled for this payment method's country. Available countries for your account: DR Congo (CD). Contact Fondeka support to request access to other countries.",
+                      "requestId" : "22222222-2222-4222-8222-222222222222",
+                      "status" : 403,
+                      "statusCode" : 403
+                    }
+                  },
+                  "TRANSACTION_COUNTRY_REQUIRED" : {
+                    "description" : "Use a test account with domestic-only policy and missing country information.",
+                    "value" : {
+                      "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+                      "message" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
                       "requestId" : "22222222-2222-4222-8222-222222222222",
                       "status" : 403,
                       "statusCode" : 403
@@ -12987,6 +13114,18 @@
             "httpStatus" : 403,
             "simulatable" : false
           }, {
+            "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+            "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+            "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+            "httpStatus" : 403,
+            "simulatable" : false
+          }, {
+            "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+            "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+            "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+            "httpStatus" : 403,
+            "simulatable" : false
+          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -13158,6 +13297,20 @@
             "httpStatus" : 403,
             "simulatable" : true,
             "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
+          }, {
+            "description" : "Cross-border transactions are disabled for the owning account and the Mobile Money method belongs to another country.",
+            "errorCode" : "CROSS_BORDER_TRANSACTION_DISABLED",
+            "howToTest" : "Disable transactions.cross_border.enabled for a test account and submit a foreign Mobile Money method. Pricing and discovery remain available.",
+            "httpStatus" : 403,
+            "simulatable" : true,
+            "simulationValue" : "CROSS_BORDER_TRANSACTION_DISABLED"
+          }, {
+            "description" : "A domestic-only transaction cannot be verified because account or payment-method country information is missing.",
+            "errorCode" : "TRANSACTION_COUNTRY_REQUIRED",
+            "howToTest" : "Use a test account with domestic-only policy and missing country information.",
+            "httpStatus" : 403,
+            "simulatable" : true,
+            "simulationValue" : "TRANSACTION_COUNTRY_REQUIRED"
           }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
@@ -13336,7 +13489,7 @@
           "simulatable" : true,
           "simulationValue" : "CRYPTO_CONFIRMATIONS_PENDING"
         } ],
-        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "INVALID_IDEMPOTENCY_KEY", "IDEMPOTENCY_CONFLICT", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "INSUFFICIENT_FUNDS", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "BUSINESS_API_LIVE_PAYMENTS_DISABLED", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "KYC_NEEDED", "OUTSTANDING_DEBT", "INVALID_DESTINATION", "PROVIDER_UNAVAILABLE", "PAYMENT_EXPIRED", "PAYMENT_CANCELLED", "CRYPTO_ADDRESS_INVALID", "CRYPTO_NETWORK_UNAVAILABLE", "CRYPTO_TRANSFER_REJECTED", "CRYPTO_CONFIRMATIONS_PENDING" ]
+        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "INVALID_IDEMPOTENCY_KEY", "IDEMPOTENCY_CONFLICT", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "CROSS_BORDER_TRANSACTION_DISABLED", "TRANSACTION_COUNTRY_REQUIRED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "INSUFFICIENT_FUNDS", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "BUSINESS_API_LIVE_PAYMENTS_DISABLED", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "KYC_NEEDED", "OUTSTANDING_DEBT", "INVALID_DESTINATION", "PROVIDER_UNAVAILABLE", "PAYMENT_EXPIRED", "PAYMENT_CANCELLED", "CRYPTO_ADDRESS_INVALID", "CRYPTO_NETWORK_UNAVAILABLE", "CRYPTO_TRANSFER_REJECTED", "CRYPTO_CONFIRMATIONS_PENDING" ]
       }
     },
     "/business-api/v1/businesses/{businessId}/payouts/quote" : {
@@ -13598,25 +13751,6 @@
                       "status" : 403,
                       "statusCode" : 403
                     }
-                  },
-                  "MOBILE_MONEY_COUNTRY_NOT_ENABLED" : {
-                    "description" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-                    "value" : {
-                      "details" : {
-                        "availableCountries" : [ {
-                          "code" : "CD",
-                          "name" : "DR Congo"
-                        } ],
-                        "availableCountryCodes" : [ "CD" ],
-                        "contactSupport" : true,
-                        "requestedCountryCode" : "KE"
-                      },
-                      "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-                      "message" : "Mobile Money API payments are not enabled for this payment method's country. Available countries for your account: DR Congo (CD). Contact Fondeka support to request access to other countries.",
-                      "requestId" : "22222222-2222-4222-8222-222222222222",
-                      "status" : 403,
-                      "statusCode" : 403
-                    }
                   }
                 },
                 "schema" : {
@@ -13856,12 +13990,6 @@
             "httpStatus" : 403,
             "simulatable" : false
           }, {
-            "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-            "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-            "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-            "httpStatus" : 403,
-            "simulatable" : false
-          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -14001,13 +14129,6 @@
             "simulatable" : true,
             "simulationValue" : "BLACKLISTED"
           }, {
-            "description" : "The Mobile Money payment method country is not enabled for this account. details lists available countries; contact Fondeka support for access to others.",
-            "errorCode" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-            "howToTest" : "Use a Mobile Money method outside the effective allowed countries. Applies to SANDBOX and LIVE; new rejected requests do not move funds.",
-            "httpStatus" : 403,
-            "simulatable" : true,
-            "simulationValue" : "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
-          }, {
             "description" : "The current fee or gross amount exceeds the caller's optional price limits. No payment or debit is accepted.",
             "errorCode" : "PAYMENT_PRICE_LIMIT_EXCEEDED",
             "howToTest" : "Request a quote, submit a lower maxFee/maxGrossAmount, or simulate this rejection in sandbox.",
@@ -14115,7 +14236,7 @@
           } ]
         },
         "x-processing-errors" : [ ],
-        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "MOBILE_MONEY_COUNTRY_NOT_ENABLED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "KYC_NEEDED", "OUTSTANDING_DEBT" ]
+        "x-simulatable-error-codes" : [ "INVALID_REQUEST", "AUTHENTICATION_FAILED", "BUSINESS_MISMATCH", "BUSINESS_TOOLS_ACCESS_REQUIRED", "BUSINESS_NOT_FOUND", "BLACKLISTED", "PAYMENT_PRICE_LIMIT_EXCEEDED", "PAYMENT_METHOD_NOT_FOUND", "CRYPTO_NETWORK_NOT_FOUND", "CRYPTO_NETWORK_REQUIRED", "DESTINATION_REQUIRED", "RATE_LIMITED", "SERVICE_UNAVAILABLE", "SOMETHING_WENT_WRONG", "CIRCUIT_OPEN", "BULKHEAD_FULL", "PAYMENT_METHOD_UNAVAILABLE", "FX_ROUTE_UNAVAILABLE", "WARNING_MESSAGE", "KYC_NEEDED", "OUTSTANDING_DEBT" ]
       }
     },
     "/business-api/v1/businesses/{businessId}/sandbox-wallets/convert" : {

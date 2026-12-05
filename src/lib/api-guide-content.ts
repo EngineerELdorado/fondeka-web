@@ -32,6 +32,7 @@ export type GuideLesson = {
     title: GuideCopy;
     summary: GuideCopy;
     example: GuideExample;
+    tips?: GuideCopy[];
   }[];
   confirmation?: {
     lookup: GuideExample;
@@ -102,8 +103,12 @@ const intent = field(
   "header",
 );
 const mobileMoneyCountryAccess: GuideCopy = [
-  "Mobile money collections, payouts and quotes default to DR Congo (CD) in LIVE and SANDBOX. Other countries require Fondeka enablement for your account. A 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED response lists the available countries; contact Fondeka support to request access before retrying.",
-  "Les encaissements, décaissements et devis mobile money sont ouverts par défaut à la RD Congo (CD), en LIVE et SANDBOX. Les autres pays nécessitent une activation par Fondeka pour votre compte. Une réponse 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED indique les pays disponibles ; contactez l’assistance Fondeka pour demander l’accès avant de réessayer.",
+  "New mobile money collections and payouts default to DR Congo (CD) in LIVE and SANDBOX. A 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED response lists the available countries; contact Fondeka support to request another market. Discovery and quotes remain available across countries; a successful quote does not grant payment access.",
+  "Les nouveaux encaissements et décaissements mobile money sont ouverts par défaut à la RD Congo (CD), en LIVE et SANDBOX. Une réponse 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED indique les pays disponibles ; contactez l’assistance Fondeka pour demander un autre marché. Le catalogue et les devis restent accessibles pour tous les pays ; un devis réussi n’autorise pas le paiement.",
+];
+const mobileMoneyDomesticPolicy: GuideCopy = [
+  "If cross-border transactions are disabled for your account, the method must also belong to your registered country. Otherwise creation returns 403 CROSS_BORDER_TRANSACTION_DISABLED, or TRANSACTION_COUNTRY_REQUIRED if country information is missing. These checks do not restrict discovery or quotes.",
+  "Si les transactions transfrontalières sont désactivées pour votre compte, le moyen doit aussi appartenir au pays enregistré de votre compte. Sinon, la création renvoie 403 CROSS_BORDER_TRANSACTION_DISABLED, ou TRANSACTION_COUNTRY_REQUIRED si les informations de pays manquent. Ces contrôles ne limitent ni le catalogue ni les devis.",
 ];
 const network = field(
   "networkName",
@@ -294,6 +299,7 @@ export const apiGuideTracks: GuideTrack[] = [
         example: paymentExample(),
         tips: [
           mobileMoneyCountryAccess,
+          mobileMoneyDomesticPolicy,
           [
             "These examples use SANDBOX credentials. LIVE ignores the X-Simulate-Error-Code header and processes a real payment; availability and limits depend on the route.",
             "Ces exemples utilisent des clés SANDBOX. LIVE ignore l’en-tête X-Simulate-Error-Code et traite un paiement réel ; disponibilité et limites dépendent de la route.",
@@ -340,7 +346,7 @@ export const apiGuideTracks: GuideTrack[] = [
           ["Recipient phone", "Téléphone bénéficiaire"],
         ],
         example: paymentExample(true),
-        tips: [mobileMoneyCountryAccess],
+        tips: [mobileMoneyCountryAccess, mobileMoneyDomesticPolicy],
       },
       {
         id: "refund",

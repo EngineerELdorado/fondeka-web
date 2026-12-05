@@ -116,10 +116,139 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
-            "description": "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable provider execution. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by the existing signed webhook delivery system as business_api.bill_payment.completed/failed.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Biller-specific inputs use additionalInfo\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"CUSTOMER-101\",\n  \"additionalInfo\": {\n    \"invoiceId\": \"INVOICE-1\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"REGIDESO\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — snelBUKAVU",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:snelBUKAVU"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "SNEL BUKAVU; fixed network, unverified meter and delayed token delivery\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"amount\": 10,\n  \"billProductCode\": \"SNEL_BUKAVU\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — snelGOMA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:snelGOMA"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "SNEL GOMA; fixed network, unverified meter and delayed token delivery\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"amount\": 10,\n  \"billProductCode\": \"SNEL_GOMA\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — snelKINSHASA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:snelKINSHASA"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "SNEL KINSHASA; fixed network, unverified meter and delayed token delivery\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"amount\": 10,\n  \"billProductCode\": \"SNEL_KINSHASA\",\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -159,7 +288,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
-            "description": "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable provider execution. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by the existing signed webhook delivery system as business_api.bill_payment.completed/failed.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Any supported bill: product, account and amount\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"CUSTOMER-101\",\n  \"amount\": 10,\n  \"billProductCode\": \"SOCODEE\",\n  \"currency\": \"USD\",\n  \"orderReference\": \"bill-order-1\"\n}",
@@ -202,10 +331,96 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
-            "description": "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable provider execution. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by the existing signed webhook delivery system as business_api.bill_payment.completed/failed.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Legacy TV offer change for products using a subscription number\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"SUBSCRIBER-101\",\n  \"additionalInfo\": {\n    \"offerCode\": \"SANDBOX_OFFER\",\n    \"operation\": \"TV_CHANGE\",\n    \"optionCode\": \"SANDBOX_OPTION\",\n    \"subscriptionNumber\": \"SANDBOX_SUBSCRIPTION\"\n  },\n  \"amount\": 12,\n  \"billProductCode\": \"CANAL_PLUS_DRC\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — tvDRCNoOption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:tvDRCNoOption"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "Canal+ DRC without an add-on; replace sandbox codes and prices with LIVE catalogue values\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"23900411173034\",\n  \"additionalInfo\": {\n    \"offerCode\": \"SANDBOX_OFFER\",\n    \"optionCode\": \"SANDBOX_NO_OPTION\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"CANAL_PLUS_DRC\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — tvDRCWithOption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:tvDRCWithOption"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "Canal+ DRC with an add-on; replace sandbox codes and prices with LIVE catalogue values\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"23900411173034\",\n  \"additionalInfo\": {\n    \"offerCode\": \"SANDBOX_OFFER\",\n    \"optionCode\": \"SANDBOX_OPTION\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"CANAL_PLUS_DRC\",\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -245,10 +460,96 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
-            "description": "Atomically accept an idempotent bill purchase, debit its gross amount and enqueue durable provider execution. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by the existing signed webhook delivery system as business_api.bill_payment.completed/failed.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Legacy TV renewal for products using a subscription number\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"SUBSCRIBER-101\",\n  \"additionalInfo\": {\n    \"operation\": \"TV_RENEW\",\n    \"subscriptionNumber\": \"SANDBOX_SUBSCRIPTION\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"CANAL_PLUS_DRC\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — tvRwandaNoOption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:tvRwandaNoOption"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "Canal+ Rwanda without an add-on; replace sandbox codes and prices with LIVE catalogue values\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"35385357\",\n  \"additionalInfo\": {\n    \"offerCode\": \"SANDBOX_OFFER\",\n    \"optionCode\": \"SANDBOX_NO_OPTION\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"CANAL_PLUS_RWANDA\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a bill from the fiat wallet — tvRwandaWithOption",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createBillPayment:tvRwandaWithOption"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments",
+            "description": "Canal+ Rwanda with an add-on; replace sandbox codes and prices with LIVE catalogue values\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"35385357\",\n  \"additionalInfo\": {\n    \"offerCode\": \"SANDBOX_OFFER\",\n    \"optionCode\": \"SANDBOX_OPTION\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"CANAL_PLUS_RWANDA\",\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -371,7 +672,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-payments/{{reference}}/receipt",
-            "description": "Returns only allowlisted delivery fields. Tokens are present when supplied by the provider. A sandbox token is a nonpayable test marker.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header."
+            "description": "Returns only allowlisted delivery fields. Electricity tokens and kwh are present when supplied by the provider after completion. A sandbox token is a nonpayable test marker; SNEL sandbox kwh uses the synthetic electricity estimate fixture, never a real sale.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header."
           },
           "event": [
             {
@@ -453,7 +754,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/{{billProductCode}}/account-lookup",
-            "description": "Read-only customer lookup, including TV subscription metadata. No payment is started. SANDBOX returns explicitly synthetic account details without provider calls.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"METER-101\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -614,7 +915,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections/quote",
-            "description": "Calculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -653,7 +954,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections/quote",
-            "description": "Calculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",
@@ -692,7 +993,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts/quote",
-            "description": "Calculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -731,7 +1032,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts/quote",
-            "description": "Calculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",
@@ -774,7 +1075,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections",
-            "description": "Accept an asynchronous mobile-money or crypto collection. Amount and currency refer to fiat settlement, including crypto. Credit the account wallet only after confirmation. HTTP 202 is acceptance, not payment success. Repeat the same normalized request with the same Idempotency-Key to retrieve its current state without another payment.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nAccept an asynchronous mobile-money or crypto collection. Amount and currency refer to fiat settlement, including crypto. Credit the account wallet only after confirmation. HTTP 202 is acceptance, not payment success. Repeat the same normalized request with the same Idempotency-Key to retrieve its current state without another payment.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -817,7 +1118,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections",
-            "description": "Accept an asynchronous mobile-money or crypto collection. Amount and currency refer to fiat settlement, including crypto. Credit the account wallet only after confirmation. HTTP 202 is acceptance, not payment success. Repeat the same normalized request with the same Idempotency-Key to retrieve its current state without another payment.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nAccept an asynchronous mobile-money or crypto collection. Amount and currency refer to fiat settlement, including crypto. Credit the account wallet only after confirmation. HTTP 202 is acceptance, not payment success. Repeat the same normalized request with the same Idempotency-Key to retrieve its current state without another payment.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",
@@ -886,7 +1187,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts",
-            "description": "Accept an asynchronous mobile-money or crypto payout. Reserve/debit the account fiat wallet gross amount including fees at acceptance. Crypto token amounts are quoted server-side. A completed payout does not debit again. ACCEPTED means queued; PROCESSING includes execution and unresolved provider outcomes. Both keep funds reserved; do not submit a replacement payment while investigating.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nAccept an asynchronous mobile-money or crypto payout. Reserve/debit the account fiat wallet gross amount including fees at acceptance. Crypto token amounts are quoted server-side. A completed payout does not debit again. ACCEPTED means queued; PROCESSING includes execution and unresolved provider outcomes. Both keep funds reserved; do not submit a replacement payment while investigating.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -929,7 +1230,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts",
-            "description": "Accept an asynchronous mobile-money or crypto payout. Reserve/debit the account fiat wallet gross amount including fees at acceptance. Crypto token amounts are quoted server-side. A completed payout does not debit again. ACCEPTED means queued; PROCESSING includes execution and unresolved provider outcomes. Both keep funds reserved; do not submit a replacement payment while investigating.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nAccept an asynchronous mobile-money or crypto payout. Reserve/debit the account fiat wallet gross amount including fees at acceptance. Crypto token amounts are quoted server-side. A completed payout does not debit again. ACCEPTED means queued; PROCESSING includes execution and unresolved provider outcomes. Both keep funds reserved; do not submit a replacement payment while investigating.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",

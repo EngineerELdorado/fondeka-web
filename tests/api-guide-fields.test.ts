@@ -268,7 +268,7 @@ test("mobile-money responses explain omitted cryptoDetails without unrelated cry
   }
 });
 
-test("mobile money creation and quote field help explains country access in both languages", () => {
+test("mobile money country help and error catalog distinguish creation from quotes in both languages", () => {
   const examples = [
     guideTrack("mobile-money-collection").lessons[0].example!,
     guideTrack("mobile-money-payout").lessons[0].example!,
@@ -284,17 +284,40 @@ test("mobile money creation and quote field help explains country access in both
     for (const language of ["en", "fr"]) {
       const description = guideFieldDescription(field, language, example);
       assert.equal(description.language, language);
-      assert.match(description.text, /403 MOBILE_MONEY_COUNTRY_NOT_ENABLED/);
-      assert.match(description.text, /Congo \(CD\)/);
       assert.match(description.text, /LIVE.*SANDBOX/);
+      if (example.path.endsWith("/quote")) {
+        assert.match(
+          description.text,
+          language === "fr" ? /accessibles pour tous les pays/ : /available across countries/,
+        );
+        assert.match(
+          description.text,
+          language === "fr"
+            ? /un devis réussi n’autorise pas/
+            : /a successful quote does not grant/,
+        );
+        assert.doesNotMatch(
+          description.text,
+          /403|COUNTRY_NOT_ENABLED|CROSS_BORDER_TRANSACTION_DISABLED|TRANSACTION_COUNTRY_REQUIRED/,
+        );
+      } else {
+        assert.match(description.text, /403 MOBILE_MONEY_COUNTRY_NOT_ENABLED/);
+        assert.match(description.text, /Congo \(CD\)/);
+        assert.match(description.text, /403 CROSS_BORDER_TRANSACTION_DISABLED/);
+        assert.match(description.text, /TRANSACTION_COUNTRY_REQUIRED/);
+      }
     }
     const catalog = publishedGuideErrors(operation, example)!;
-    assert.equal(
-      catalog.endpoints[0].requestErrors.find(
-        (entry) => entry.errorCode === "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-      )?.simulationValue,
+    for (const code of [
       "MOBILE_MONEY_COUNTRY_NOT_ENABLED",
-    );
+      "CROSS_BORDER_TRANSACTION_DISABLED",
+      "TRANSACTION_COUNTRY_REQUIRED",
+    ])
+      assert.equal(
+        catalog.endpoints[0].requestErrors.find((entry) => entry.errorCode === code)
+          ?.simulationValue,
+        example.path.endsWith("/quote") ? undefined : code,
+      );
   }
   const details = fields("BusinessApiError").find((field) => field.name === "details")!;
   for (const language of ["en", "fr"])

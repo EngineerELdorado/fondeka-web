@@ -94,20 +94,20 @@ const item: Definitions = {
 /** Known extension inputs remain nested in additionalInfo, not new top-level DTO fields. */
 export const billAdditionalInfoFields: Definitions = {
   operation: [
-    "Biller operation inside additionalInfo. Defaults to PAY; Canal+ subscriptions use TV_RENEW or TV_CHANGE. This selects an existing supported operation, not a new route.",
-    "Opération fournisseur dans additionalInfo. PAY par défaut ; les abonnements Canal+ utilisent TV_RENEW ou TV_CHANGE. Elle choisit une opération existante prise en charge, sans nouveau chemin.",
+    "Legacy biller operation inside additionalInfo. Subscription-number products use TV_RENEW or TV_CHANGE. Omit it for Canal+ Rwanda/DRC catalogue selection.",
+    "Ancienne opération fournisseur dans additionalInfo. Les produits par numéro d’abonnement utilisent TV_RENEW ou TV_CHANGE. Omettez ce champ pour la sélection au catalogue Canal+ Rwanda/RDC.",
   ],
   subscriptionNumber: [
-    "TV subscription identifier selected from account lookup additionalInfo. Required by the existing Canal+ renewal/change flow.",
-    "Identifiant d’abonnement TV choisi dans additionalInfo de la recherche. Requis par le parcours Canal+ existant de renouvellement ou changement.",
+    "Subscription identifier from lookup for legacy subscription-number products only. Canal+ Rwanda/DRC catalogue selection does not require this field.",
+    "Identifiant d’abonnement retourné par la recherche, réservé aux anciens produits par numéro d’abonnement. La sélection au catalogue Canal+ Rwanda/RDC ne demande pas ce champ.",
   ],
   offerCode: [
-    "Selected offer code inside additionalInfo. TV_CHANGE requires it together with optionCode; renewal retains its existing optional offer inputs.",
-    "Code d’offre choisi dans additionalInfo. TV_CHANGE l’exige avec optionCode ; le renouvellement conserve ses champs d’offre facultatifs existants.",
+    "Exact code of the selected catalogue offer, sent with optionCode. Match the current subscription by offerCode, never by its displayed name. Legacy TV_CHANGE also requires it.",
+    "Code exact de l’offre choisie dans le catalogue, envoyé avec optionCode. Rapprochez l’abonnement actuel par offerCode, jamais par son nom affiché. L’ancien TV_CHANGE exige également ce champ.",
   ],
   optionCode: [
-    "Code from the selected offer’s options. Send it inside additionalInfo with offerCode for TV_CHANGE.",
-    "Code des options de l’offre choisie. Envoyez-le dans additionalInfo avec offerCode pour TV_CHANGE.",
+    "Exact option code returned for the selected offer. For Canal+ Rwanda/DRC, select the zero-priced no-extra-option entry when no add-on is wanted; do not omit this field or invent NONE. SANDBOX offers SANDBOX_NO_OPTION.",
+    "Code exact d’une option retournée pour l’offre choisie. Pour Canal+ Rwanda/RDC, choisissez l’entrée sans option supplémentaire à prix nul si aucun supplément n’est souhaité ; n’omettez pas ce champ et n’inventez pas NONE. SANDBOX propose SANDBOX_NO_OPTION.",
   ],
   invoiceId: [
     "Biller invoice identifier inside additionalInfo, when the returned payment requirements require it.",
@@ -246,8 +246,8 @@ export const billFieldDefinitions: Record<string, Definitions> = {
   Option: item,
   BillAction: {
     action: [
-      "Follow-up action on an existing payment. REACTIVATE currently refreshes a completed, owned TV subscription using its captured details. Unsupported actions reject without side effects.",
-      "Action de suivi sur un paiement existant. REACTIVATE rafraîchit actuellement un abonnement TV terminé et détenu, avec ses détails enregistrés. Les actions non prises en charge sont refusées sans effet.",
+      "Follow-up action on an existing payment. REACTIVATE refreshes an eligible, completed legacy TV subscription using captured details. It is unavailable for Canal+ Rwanda/DRC catalogue selection. Unsupported actions reject without side effects.",
+      "Action de suivi sur un paiement existant. REACTIVATE rafraîchit un ancien abonnement TV terminé et éligible avec ses détails enregistrés. Cette action est indisponible pour la sélection au catalogue Canal+ Rwanda/RDC. Les actions non prises en charge sont refusées sans effet.",
     ],
     additionalInfo: [
       "Optional action information reserved for supported follow-up behavior. It cannot replace the captured subscriber or subscription used by REACTIVATE.",

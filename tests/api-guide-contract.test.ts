@@ -197,7 +197,7 @@ test("electricity estimates are discoverable in bill reference and need no payme
   assert.match(lesson.tips!.flat().join(" "), /SANDBOX/);
 });
 
-test("Pay TV consolidates navigation while retaining both published operations and old guide links", () => {
+test("Pay TV defaults to catalogue selection while retaining legacy examples and old guide links", () => {
   const track = guideTrack("bill-payments");
   const tv = guideLesson(track, "television");
   assert.deepEqual(
@@ -211,8 +211,43 @@ test("Pay TV consolidates navigation while retaining both published operations a
     parseGuideProgress(JSON.stringify(["bill-payments:tv-change", "bill-payments:television"])),
     ["bill-payments:television"],
   );
-  assert.equal(tv.exampleVariants?.length, 2);
-  for (const variant of tv.exampleVariants!) {
+  assert.equal(tv.exampleVariants?.length, 6);
+  const primary = tv.exampleVariants![0];
+  assert.equal(primary.example.exampleName, "tvRwandaNoOption");
+  assert.deepEqual(
+    publishedExample(
+      guideMedia(guideOperation(spec, primary.example).requestBody?.content),
+      primary.example.exampleName,
+    ),
+    {
+      accountNumber: "35385357",
+      amount: 10,
+      currency: "USD",
+      billProductCode: "CANAL_PLUS_RWANDA",
+      additionalInfo: { offerCode: "SANDBOX_OFFER", optionCode: "SANDBOX_NO_OPTION" },
+    },
+  );
+  for (const id of ["offers", "options"]) {
+    const reference = guideLesson(track, id);
+    assert.ok(billPaymentReferenceLessons.includes(reference));
+    assert.equal(reference.billCategory, "TELEVISION");
+  }
+  for (const variant of tv.exampleVariants!.slice(0, 4)) {
+    const body = publishedExample(
+      guideMedia(guideOperation(spec, variant.example).requestBody?.content),
+      variant.example.exampleName,
+    ) as { accountNumber: string; billProductCode: string; additionalInfo: Record<string, string> };
+    const rwanda = variant.example.exampleName!.startsWith("tvRwanda");
+    assert.equal(body.billProductCode, rwanda ? "CANAL_PLUS_RWANDA" : "CANAL_PLUS_DRC");
+    assert.match(body.accountNumber, rwanda ? /^[0-9]+$/ : /^[0-9]{14}$/);
+    assert.deepEqual(Object.keys(body.additionalInfo).sort(), ["offerCode", "optionCode"]);
+    assert.equal(
+      body.additionalInfo.optionCode,
+      variant.example.exampleName!.endsWith("NoOption") ? "SANDBOX_NO_OPTION" : "SANDBOX_OPTION",
+    );
+  }
+  for (const variant of tv.exampleVariants!.slice(4)) {
+    assert.match(variant.title[0], /Legacy/);
     const operation = guideOperation(spec, variant.example);
     const body = publishedExample(
       guideMedia(operation.requestBody?.content),

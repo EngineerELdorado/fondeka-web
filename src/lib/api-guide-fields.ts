@@ -26,6 +26,13 @@ function componentName(schema?: ApiSchema) {
     : undefined;
 }
 
+function catalogueTvExample(example: GuideExample) {
+  return (
+    example.paymentKind === "BALANCE" &&
+    /^tv(?:Rwanda|DRC)(?:NoOption|WithOption)$/.test(example.exampleName || "")
+  );
+}
+
 type SchemaStructure = string | { [key: string]: SchemaStructure } | SchemaStructure[];
 
 /** Complete schema shape; leaf values are type labels, never fabricated payment data. */
@@ -156,6 +163,10 @@ export function guidePageFields(
     .map((field) => {
       if (field.location !== "body" || example.incoming || !kind) return field;
       const requiredForPage =
+        (catalogueTvExample(example) &&
+          ["additionalInfo", "additionalInfo.offerCode", "additionalInfo.optionCode"].includes(
+            field.path,
+          )) ||
         (kind === "BALANCE" &&
           (example.exampleName === "tvRenewal" || example.exampleName === "tvChange") &&
           ([
@@ -537,15 +548,41 @@ export function guideFieldDescription(
   if (example?.paymentKind === "BALANCE" && example.exampleName === "standard") {
     const electricityFields: Record<string, readonly [string, string]> = {
       accountNumber: [
-        "Electricity meter number. Send it as a string and verify it with account lookup before paying.",
-        "Numéro du compteur électrique. Envoyez-le sous forme de texte et vérifiez-le avec la recherche de compte avant de payer.",
+        "Electricity meter number, sent as a string. For SNEL city products, use 11–13 digits and preserve leading zeros. Lookup checks format only; confirm the city and meter with the customer before paying.",
+        "Numéro du compteur électrique, envoyé sous forme de texte. Pour les produits SNEL par ville, utilisez 11 à 13 chiffres et conservez les zéros initiaux. La recherche vérifie uniquement le format ; confirmez la ville et le compteur avec le client avant de payer.",
       ],
       additionalInfo: [
-        "Optional fields required by the selected electricity provider. Omit this object when no extra information is needed. These fields cannot override the payment amount, currency, meter number or price limits.",
-        "Champs facultatifs demandés par le fournisseur d’électricité choisi. Omettez cet objet si aucune information supplémentaire n’est nécessaire. Ces champs ne peuvent pas remplacer le montant, la devise, le numéro de compteur ou les limites de prix.",
+        "Optional fields required by the selected electricity provider. Omit this object when no extra information is needed. SNEL city products need no additionalInfo or network field: billProductCode fixes the city. Extra fields cannot override the payment amount, currency, meter number or price limits.",
+        "Champs facultatifs demandés par le fournisseur d’électricité choisi. Omettez cet objet si aucune information supplémentaire n’est nécessaire. Les produits SNEL par ville ne demandent ni additionalInfo ni champ réseau : billProductCode fixe la ville. Les champs supplémentaires ne peuvent pas remplacer le montant, la devise, le numéro de compteur ou les limites de prix.",
       ],
     };
     const definition = electricityFields[field.name];
+    if (definition)
+      return {
+        text: definition[language === "fr" ? 1 : 0],
+        language: language === "fr" ? "fr" : "en",
+      };
+  }
+  if (example && catalogueTvExample(example)) {
+    const televisionFields: Record<string, readonly [string, string]> = {
+      accountNumber: [
+        "The customer's original number, preserved as a string with leading zeros. Canal+ Rwanda accepts a short subscriber number or a 14-digit equipment number; DRC requires a 14-digit equipment number. Do not replace it with an identifier resolved by lookup.",
+        "Numéro d’origine du client, conservé sous forme de texte avec ses zéros initiaux. Canal+ Rwanda accepte un numéro d’abonné court ou un numéro d’équipement à 14 chiffres ; la RDC exige un numéro d’équipement à 14 chiffres. Ne le remplacez pas par un identifiant résolu lors de la recherche.",
+      ],
+      billProductCode: [
+        "Use CANAL_PLUS_RWANDA or CANAL_PLUS_DRC from the available product catalog for the customer's market.",
+        "Utilisez CANAL_PLUS_RWANDA ou CANAL_PLUS_DRC retourné par le catalogue disponible pour le marché du client.",
+      ],
+      amount: [
+        "Selected package price plus option price in the wallet currency, excluding fees. Acceptance validates current pricing and optional price caps before debit; no separate quote is required.",
+        "Prix du forfait choisi plus celui de l’option dans la devise du portefeuille, hors frais. L’acceptation vérifie le prix actuel et les limites facultatives avant débit ; aucun devis séparé n’est requis.",
+      ],
+      additionalInfo: [
+        "Send the selected catalogue offerCode and optionCode. Use the zero-priced no-extra-option entry if no add-on is wanted. No operation, subscriptionNumber, provider IDs or credentials are required.",
+        "Envoyez les offerCode et optionCode choisis dans le catalogue. Utilisez l’entrée sans option supplémentaire à prix nul si aucun supplément n’est souhaité. Aucun operation, subscriptionNumber, identifiant ou secret fournisseur n’est requis.",
+      ],
+    };
+    const definition = televisionFields[field.name];
     if (definition)
       return {
         text: definition[language === "fr" ? 1 : 0],
@@ -588,10 +625,13 @@ export function guideFieldDescription(
     (example?.paymentKind === "MOBILE_MONEY" || example?.exampleName === "mobileMoney")
   )
     return {
-      text:
-        language === "fr"
-          ? "Code stable du moyen de paiement. Son pays doit être activé pour votre compte, en LIVE comme en SANDBOX : RD Congo (CD) par défaut. Sinon, la requête renvoie 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED avec les pays disponibles. Contactez l’assistance Fondeka pour demander un autre pays."
-          : "Stable payment-method code. Its country must be enabled for your account in LIVE and SANDBOX: DR Congo (CD) by default. Otherwise, the request returns 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries. Contact Fondeka support to request another country.",
+      text: example?.path.endsWith("/quote")
+        ? language === "fr"
+          ? "Code stable du moyen de paiement. Les devis et le catalogue restent accessibles pour tous les pays, en LIVE et SANDBOX. L’activation des pays et les restrictions aux transactions nationales s’appliquent à la création du paiement ; un devis réussi n’autorise pas le paiement."
+          : "Stable payment-method code. Quotes and discovery remain available across countries in LIVE and SANDBOX. Country enablement and domestic-only restrictions apply when creating the payment; a successful quote does not grant payment access."
+        : language === "fr"
+          ? "Code stable du moyen de paiement. Son pays doit être activé pour votre compte, en LIVE comme en SANDBOX : RD Congo (CD) par défaut. Sinon, la création renvoie 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED avec les pays disponibles ; contactez l’assistance Fondeka pour demander un autre marché. Si les transactions transfrontalières sont désactivées, le pays doit aussi correspondre au pays enregistré du compte, sinon 403 CROSS_BORDER_TRANSACTION_DISABLED est renvoyé, ou TRANSACTION_COUNTRY_REQUIRED si les informations de pays manquent. Le catalogue et les devis restent accessibles pour tous les pays."
+          : "Stable payment-method code. Its country must be enabled for your account in LIVE and SANDBOX: DR Congo (CD) by default. Otherwise creation returns 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries; contact Fondeka support to request another market. If cross-border transactions are disabled, the country must also match your account’s registered country, otherwise creation returns 403 CROSS_BORDER_TRANSACTION_DISABLED, or TRANSACTION_COUNTRY_REQUIRED if country information is missing. Discovery and quotes remain available across countries.",
       language: language === "fr" ? "fr" : "en",
     };
   if (example && field.location === "body" && field.name === "accountRef") {

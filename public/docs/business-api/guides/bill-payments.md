@@ -80,9 +80,43 @@ Other biller-specific keys use the existing provider-fields channel. Scalars are
 
 Core amount, currency, identity, wallet, provider-route and price-limit controls cannot be overridden through `additionalInfo`. Conflicting flat and nested versions of the same selector are rejected instead of silently choosing one.
 
-### TV example
+### Canal+ Rwanda and DRC
 
-An ordinary TV bill uses the same basic request. Existing Canal+ subscription products retain their renewal/change requirements. Select the subscription returned by account lookup:
+Use `CANAL_PLUS_RWANDA` or `CANAL_PLUS_DRC` from discovery. Clients follow four steps: **look up the number, read offers, read the selected offer's options, submit the selection**. Product and catalogue codes belong to the Fondeka contract and should be treated as opaque values. Backend provider changes do not require clients to interpret another provider protocol.
+
+1. Look up the customer's account. Rwanda accepts its short subscriber number or 14-digit equipment number; DRC accepts a 14-digit equipment number. Preserve leading zeroes by using strings. A current subscription can include its name, catalogue `offerCode` and authoritative expiry. Match that **code** to an available offer for a default selection; never parse the displayed name or its translation. Options are not inferred from the current subscription.
+2. Read `/bill-products/{billProductCode}/offers?displayCurrency=USD`, then `/offers/{offerCode}/options?displayCurrency=USD` for the chosen offer. Use the exact returned codes. Choose the zero-priced **no extra option** catalogue entry when no add-on is wanted. That is a real catalogue choice, not an omitted `optionCode` or an invented `NONE` string.
+3. Submit the selected `offerCode` and `optionCode`. No `operation`, `subscriptionNumber`, person/contract IDs, provider product IDs or credentials are required. `accountNumber` stays the customer's original number, even when lookup resolves another identifier internally. Optional `paymentRequirements.offerRequired` / `optionRequired` flags describe the selection; no fulfillment-mode enum needs interpretation.
+
+Example request shape; replace the illustrative offer/option codes and amount with values from the selected catalogue:
+
+```json
+{
+  "billProductCode": "CANAL_PLUS_RWANDA",
+  "accountNumber": "35385357",
+  "amount": 10,
+  "currency": "USD",
+  "orderReference": "canal-order-1",
+  "additionalInfo": {
+    "offerCode": "YOUR_SELECTED_OFFER_CODE",
+    "optionCode": "YOUR_SELECTED_NO_EXTRA_OPTION_CODE"
+  }
+}
+```
+
+The requested amount is the selected package plus option in the chosen wallet currency, excluding fees. The backend creates its current price snapshot inside direct API acceptance and applies existing amount/currency checks, fees and optional price caps before funding. **No separate quote request or manual confirmation step is required.** Invalid/inactive offers, an option belonging to another offer, missing selections, stale prices and conflicting account details are rejected before debit. Existing native checkout still retains its own quote/review rules.
+
+The purchase renews an existing Canal+ account or selects a package for its next renewal. It does not create a decoder/account or immediately replace an active period. Fondeka resolves the fulfillment operation, provider mapping, eligibility and renewal dates. The selected catalogue offer and option are the client's choices. A false legacy quick-renewal flag on a lookup does not prevent this selection flow.
+
+An acknowledgement is still pending. On completion, `receipt.providerReference` is the Canal+ confirmation reference; `receipt.newSubscription` includes the selected `offerCode`, `optionCode`, available `offerName`/`optionName`, and `expiresAt`. The confirmed end date also updates subscription reminders. The same public receipt is available from payment/status reads, the receipt endpoint and the signed completed webhook. Optional provider documents can enrich later reads without another purchase.
+
+Keep the original idempotency key and payload on retries. Pending purchases and purchases awaiting staff review remain `PROCESSING` with no completed webhook; never start a replacement purchase for them. A replay uses the original accepted intent even if backend fulfillment settings change later. Inspect `refunded` on final failure. Authentication, provider reconciliation and staff handling stay within Fondeka. Channel `REACTIVATE` is currently unavailable for this selection flow.
+
+For SANDBOX, the same selection flow returns `SANDBOX_OFFER`, a paid `SANDBOX_OPTION` and a zero-priced `SANDBOX_NO_OPTION`. Lookup does not invent a subscription number. Completed sandbox TV receipts return the chosen codes and a synthetic expiry 30 days after acceptance, with no electricity token or real provider reference. Payments remain provider-free, use virtual funds and the standard synthetic pricing/processing fixtures, and do not establish LIVE account eligibility, dates or prices.
+
+### Legacy TV example
+
+TV products still configured for the legacy subscription-number flow retain their renewal/change requirements. Select the subscription returned by account lookup:
 
 ```json
 {
@@ -109,11 +143,65 @@ Send this to `/bill-products/{billProductCode}/account-lookup`. `displayCurrency
 
 The result contains `accountNumber`, `name` when available and optional `additionalInfo`. Additional data appears only when relevant, such as an address, subscriptions or payment requirements. Subscription details retain identifiers, offer/name, expiry, existing price/currency, renewal availability and an available customer-facing note. Provider configuration, internal costs and FX rates are omitted. Use returned payment requirements and the selected subscription/offer; do not blindly copy display data into a payment request.
 
+## SNEL city electricity
+
+Use the city-specific product code from the catalog:
+
+| Product code | City | Lookup network |
+| --- | --- | --- |
+| `SNEL_GOMA` | Goma | `GOMA` |
+| `SNEL_BUKAVU` | Bukavu | `BKV` |
+| `SNEL_KINSHASA` | Kinshasa | `KINSHASA` |
+
+All three have `name: SNEL` and `category: ELECTRICITY`. These remain separate, supported product codes; clients can group them under one SNEL heading and present a city picker locally, then submit the selected city code. Select by **code**, since the shared name does not identify a city. There is no planned requirement to migrate these requests to the original `SNEL` code, which keeps its existing behavior. Products and offers retain their current response schemas; these city products have no packages or options.
+
+```json
+{
+  "billProductCode": "SNEL_GOMA",
+  "accountNumber": "099000000000",
+  "amount": 10,
+  "currency": "USD",
+  "orderReference": "snel-order-1"
+}
+```
+
+Send the same standard `POST /bill-payments` request with an `Idempotency-Key`. No `additionalInfo`, provider account or network field is required. The selected product fixes the network; extra input cannot switch its city.
+
+The meter must be a **string of 11–13 digits**, preserving any leading zero. Lookup checks its format only: **SNEL cannot verify that the meter exists or return its owner's name**. Confirm the city and meter with the customer before purchase; when collecting it in a form, ask for the meter twice. A token bought for the wrong meter is lost. Malformed meters are rejected before creating a payment or debiting a wallet in both LIVE and SANDBOX.
+
+Lookup returns no invented name or TV subscription. For example, a LIVE response may contain:
+
+```json
+{
+  "accountNumber": "099000000000",
+  "additionalInfo": {
+    "paymentRequirements": {
+      "network": "GOMA",
+      "meterVerified": false,
+      "minAmount": 2.28,
+      "maxAmount": 227.27,
+      "currency": "USD",
+      "notice": "Check the city and meter number carefully before paying. Your code usually arrives within 30 minutes, sometimes within 4 hours, or the next morning for an evening purchase. Do not pay again while the payment is processing."
+    }
+  }
+}
+```
+
+The amounts above are examples. LIVE limits come from the worker's current daily cache, with no provider call on the lookup/quote request path. They are always in **USD**, even when a different display/wallet currency is selected. The shared engine validates the USD-equivalent purchase amount, excluding fees, during fee preview and before accepting/funding the purchase. Missing/stale configuration or a closed service rejects new purchases; do not hardcode limits or treat a successful format check as purchase authorization.
+
+Tell the customer to remain patient: delivery usually takes under 30 minutes during the day, can take four hours, and an evening purchase can arrive the next morning. Keep the payment pending until the final result. Poll Fondeka at most once every 15 minutes while waiting, or use its signed terminal webhook. **Never send a new purchase while the original is ACCEPTED or PROCESSING.** After a timeout, retry only the same request with the same idempotency key.
+
+On completion, the payment response, `/receipt` response and `business_api.bill_payment.completed` webhook include `receipt.tokens` and `receipt.kwh` when delivered; `/receipt` nests these under `details`. Deliver the token to the customer at that point. A failed payment uses the existing failure/refund contract; always inspect `refunded`.
+
+SANDBOX stays isolated from Umeme, real wallets and real electricity. It returns `sandbox: true` and `meterVerified: false` in lookup requirements without live daily limits, uses the normal short sandbox processing cycle, and returns a nonpayable test token. Completed SNEL sandbox receipts include synthetic kWh using the existing estimate fixture of 5 kWh per requested fiat unit. For example, 10 USD returns `kwh: "50.00"`. These values do not predict LIVE prices, limits or energy.
+
 ## Status, receipts and webhooks
 
 HTTP `202` means accepted, not completed. Keep the original `fondekaReference` and poll `/bill-payments/{reference}` or consume the existing signed `business_api.bill_payment.completed` / `business_api.bill_payment.failed` webhook.
 
 Payment responses retain reference/correlation, environment, `billProductCode`, account, status, amounts, refund state, delivery details and safe failure information. Product, offer and option database IDs are omitted from all bill resources and bill webhooks. Redundant service/action fields and internal fee breakdowns are omitted from bill HTTP resources. Receipt responses retain tokens and results; nested TV data excludes internal costs/configuration. History uses the same compact payment resource.
+
+An available original provider PDF may optionally enrich `receipt.providerDocuments`. Missing/empty documents have no bearing on payment success. A document added later appears on a later payment/receipt read; do not repeat the payment or wait for a file to treat a confirmed purchase as completed. A document is not guaranteed for every purchase. Existing OpenAPI receipt objects already permit these optional fields; there is no version or request change.
 
 `ACCEPTED` and `PROCESSING` are unresolved. Do not submit a replacement while an outcome is uncertain. `FAILED` does not necessarily mean refunded: inspect `refunded`. Existing TV provider review policy can retain rejected or uncertain purchases for operational review without a terminal webhook. That policy is unchanged.
 

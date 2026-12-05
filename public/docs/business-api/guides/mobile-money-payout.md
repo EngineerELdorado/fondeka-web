@@ -1,6 +1,6 @@
 # Send mobile money
 
-Mobile Money API access defaults to DR Congo (`CD`), in both LIVE and SANDBOX. Other countries require Fondeka enablement globally or for your account. An unavailable method country returns HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED` with the effective available countries; contact Fondeka support to request additional markets. See [country availability and recovery](../errors.md#mobile-money-country-availability).
+New Mobile Money API transactions default to DR Congo (`CD`), in both LIVE and SANDBOX. You can browse configured available methods and request pricing quotes for all countries. Creating a transaction in another country requires Fondeka enablement globally or for your account, even after a successful quote. An unavailable transaction country returns HTTP 403 `MOBILE_MONEY_COUNTRY_NOT_ENABLED` with the effective available countries; contact Fondeka support to request additional markets. See [country availability and recovery](../errors.md#mobile-money-country-availability).
 
 Complete the [quickstart](../quickstart.md), then ensure your account has enough fiat funds to cover the payout's **gross amount including fees**. LIVE payouts also follow existing account restrictions, KYC, configured limits and provider availability.
 
