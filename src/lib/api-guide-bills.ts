@@ -277,15 +277,7 @@ export const billPaymentsTrack: GuideTrack = {
       "ELECTRICITY",
     ),
     {
-      ...lesson(
-        "television",
-        ["Pay TV", "Payer la TV"],
-        [
-          "For Canal+ Rwanda and DRC, look up the account, read offers and options, then pay using the exact catalogue codes. Use CANAL_PLUS_RWANDA or CANAL_PLUS_DRC from discovery.",
-          "Pour Canal+ Rwanda et RDC, recherchez le compte, consultez les offres et options, puis payez avec les codes exacts du catalogue. Utilisez CANAL_PLUS_RWANDA ou CANAL_PLUS_DRC retourné par la découverte.",
-        ],
-        payTvExamples[0].example,
-      ),
+      ...lesson("television", ["Pay TV", "Payer la TV"], ["", ""], payTvExamples[0].example),
       exampleVariants: payTvExamples,
       billCategory: "TELEVISION",
     },
