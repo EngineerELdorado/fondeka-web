@@ -1137,6 +1137,7 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
     children: [
       { kind: "guide", id: "mobile-money-collection" },
       { kind: "guide", id: "mobile-money-payout" },
+      { kind: "guide", id: "webhooks" },
     ],
   },
   {
@@ -1148,6 +1149,7 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
     children: [
       { kind: "guide", id: "crypto-collection" },
       { kind: "guide", id: "crypto-payout" },
+      { kind: "guide", id: "webhooks" },
     ],
   },
   {
@@ -1155,9 +1157,11 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
     id: "bills",
     title: ["Bill payments", "Paiements de factures"],
     tone: "amber",
-    children: [{ kind: "guide", id: "bill-payments" }],
+    children: [
+      { kind: "guide", id: "bill-payments" },
+      { kind: "guide", id: "webhooks" },
+    ],
   },
-  { kind: "guide", id: "webhooks" },
   {
     kind: "catalog",
     id: "payment-methods",
@@ -1165,10 +1169,22 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
   },
   { kind: "guide", id: "go-live" },
 ];
-export const apiGuideMenuTracks = apiGuideMenuItems
-  .flatMap((item) => (item.kind === "group" ? item.children : item.kind === "guide" ? [item] : []))
-  .filter((item) => item.kind === "guide")
-  .map((item) => guideTrack(item.id));
+export const apiGuideMenuTracks = [
+  ...new Set(
+    apiGuideMenuItems
+      .flatMap((item) =>
+        item.kind === "group" ? item.children : item.kind === "guide" ? [item] : [],
+      )
+      .map((item) => guideTrack(item.id)),
+  ),
+];
+export function guideMenuGroupForTrack(id: string, preferred?: string | null) {
+  const groups = apiGuideMenuItems.filter(
+    (item): item is GuideMenuGroup =>
+      item.kind === "group" && item.children.some((child) => child.id === id),
+  );
+  return (groups.find((group) => group.id === preferred) || groups[0])?.id;
+}
 export function availableGuideMenuTracks(billPaymentsApiReady: unknown = false) {
   return apiGuideMenuTracks.filter((track) => apiGuideAvailable(track.id, billPaymentsApiReady));
 }

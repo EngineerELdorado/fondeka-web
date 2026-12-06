@@ -291,20 +291,20 @@ export const billPaymentsTrack: GuideTrack = {
     },
     lesson(
       "confirmation",
-      ["Follow status and webhooks", "Suivre les états et webhooks"],
+      ["Check payment status", "Consulter le statut du paiement"],
       [
-        "Poll fondekaReference or receive the signed terminal webhook. Bill HTTP responses use BillPayment without service/action. Webhooks retain their signing and event names, with billProductCode identifying the product and BUSINESS_API_BILL_PAYMENT in data.action.",
-        "Consultez fondekaReference ou recevez le webhook final signé. Les réponses HTTP utilisent BillPayment sans service/action. Les webhooks conservent leurs signatures et noms, avec billProductCode pour le produit et BUSINESS_API_BILL_PAYMENT dans data.action.",
+        "Use the original fondekaReference to read the current payment status, amounts, failure details and available receipt. Bill HTTP responses use BillPayment without service/action.",
+        "Utilisez la fondekaReference d’origine pour consulter le statut actuel du paiement, les montants, les détails d’échec et le reçu disponible. Les réponses HTTP utilisent BillPayment sans service/action.",
       ],
       example("GET", `${base}/bill-payments/{reference}`),
       [
         [
-          "Verify raw-byte HMAC, timestamp, event ID, environments, reference, amounts and saved order mapping. ACCEPTED and PROCESSING are unresolved; never submit a replacement. Existing TV review/refund policy can retain rejected or uncertain purchases without a terminal webhook. FAILED does not imply refund: inspect refunded. A refund is never successful delivery.",
-          "Vérifiez le HMAC sur les octets bruts, l’horodatage, l’identifiant, les environnements, la référence, les montants et la commande enregistrée. ACCEPTED et PROCESSING sont indéterminés ; ne créez aucun remplacement. La politique TV peut conserver les achats refusés ou incertains sans webhook final. FAILED n’implique pas un remboursement : vérifiez refunded. Un remboursement n’est jamais une livraison réussie.",
+          "ACCEPTED and PROCESSING remain unresolved. Keep the original reference and never submit a replacement while waiting. FAILED does not imply refund: inspect refunded separately. A refund is never successful delivery.",
+          "ACCEPTED et PROCESSING restent indéterminés. Conservez la référence d’origine et ne créez aucun remplacement pendant l’attente. FAILED n’implique pas un remboursement : vérifiez refunded séparément. Un remboursement n’est jamais une livraison réussie.",
         ],
         [
-          "SNEL city delivery usually takes under 30 minutes during the day, can take four hours, or arrive the next morning after an evening purchase. Keep the payment pending. Use the signed terminal webhook or poll at most once every 15 minutes. Never create another purchase while the original is ACCEPTED or PROCESSING; after a timeout, retry only the same request and idempotency key.",
-          "La livraison SNEL par ville prend généralement moins de 30 minutes en journée, peut prendre quatre heures ou arriver le lendemain matin après un achat en soirée. Gardez le paiement en attente. Utilisez le webhook final signé ou consultez le statut au maximum une fois toutes les 15 minutes. Ne créez jamais un autre achat tant que l’original est ACCEPTED ou PROCESSING ; après un délai dépassé, renvoyez uniquement la même requête et la même clé d’idempotence.",
+          "SNEL city delivery usually takes under 30 minutes during the day, can take four hours, or arrive the next morning after an evening purchase. Keep the payment pending and poll at most once every 15 minutes. After a timeout, retry only the same request and idempotency key.",
+          "La livraison SNEL par ville prend généralement moins de 30 minutes en journée, peut prendre quatre heures ou arriver le lendemain matin après un achat en soirée. Gardez le paiement en attente et consultez le statut au maximum une fois toutes les 15 minutes. Après un délai dépassé, renvoyez uniquement la même requête et la même clé d’idempotence.",
         ],
       ],
     ),

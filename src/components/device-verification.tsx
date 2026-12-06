@@ -130,8 +130,8 @@ export function DeviceVerificationView({
                     "Approbation confirmée. Finalisation de la connexion sécurisée.",
                   )
                 : t(
-                    "Open Fondeka on one of your trusted phones, go to notifications and approve this browser’s access request.",
-                    "Ouvrez Fondeka sur l’un de vos téléphones de confiance, accédez aux notifications et approuvez la demande d’accès de ce navigateur.",
+                    "Open Fondeka on one of your trusted phones. Approve this browser’s access request from notifications or from the trusted devices list on your profile screen.",
+                    "Ouvrez Fondeka sur l’un de vos téléphones de confiance. Approuvez la demande d’accès de ce navigateur depuis les notifications ou depuis la liste de vos appareils de confiance sur l’écran Profil.",
                   )}
         </p>
         {waiting && (

@@ -40,6 +40,7 @@ import {
   apiGuideTracks,
   apiGuideMenuItems,
   availableGuideMenuTracks,
+  guideMenuGroupForTrack,
   guideTrack,
   guideLesson,
   parseGuideProgress,
@@ -160,6 +161,7 @@ function LessonContent({
   const introduction = track.id === "overview" || track.id === "quickstart";
   const payloadOnly = lesson.presentation === "payload";
   const billProductDiscovery = track.id === "bill-payments" && lesson.id === "discover";
+  const billTvPayment = track.id === "bill-payments" && lesson.id === "television";
   return (
     <>
       {!introduction && !payloadOnly && (
@@ -216,7 +218,7 @@ function LessonContent({
           )}
         </>
       )}
-      {lesson.exampleVariants && variant && (
+      {!billTvPayment && lesson.exampleVariants && variant && (
         <div className="guide-example-variants">
           <label>
             {t("Example", "Exemple")}
@@ -436,6 +438,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
   const publicGuide = setup.audience === "public";
   const topic = businessApiTopic(values.get("doc"));
   const track = guideTrack(topic.id);
+  const currentGroup = guideMenuGroupForTrack(topic.id, values.get("channel"));
   const billPaymentsApiAvailability = billPaymentGuideAvailability(setup);
   const billPaymentsApiReady = billPaymentGuidesReady(setup);
   const apiGuideMenuTracks = availableGuideMenuTracks(billPaymentsApiReady);
@@ -486,7 +489,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
   ).length;
   const index = availableLessons.indexOf(lesson);
   const Icon = icons[track.icon];
-  function selectGuide(id: string, lesson?: string) {
+  function selectGuide(id: string, lesson?: string, group?: string) {
     if (!apiGuideAvailable(businessApiTopic(id).id, billPaymentsApiReady)) return;
     if (
       id === "bill-payments" &&
@@ -494,7 +497,11 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
     )
       return;
     setNotice("");
-    update({ doc: id, lesson: lesson || null });
+    update({
+      doc: id,
+      lesson: lesson || null,
+      channel: id === "webhooks" ? guideMenuGroupForTrack(id, group || currentGroup) || null : null,
+    });
   }
   function nextGuide() {
     const next =
@@ -530,6 +537,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
         </figure>
         <ApiGuideNavigation
           current={topic.id}
+          currentGroup={currentGroup}
           currentLesson={lesson.id}
           completed={completed}
           onSelect={selectGuide}
@@ -543,10 +551,18 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
         <label className="guide-mobile-topic">
           <span>{t("API guides", "Guides API")}</span>
           <select
-            value={topic.id === "bill-payments" ? `${topic.id}:${lesson.id}` : topic.id}
+            value={
+              topic.id === "bill-payments"
+                ? `${topic.id}:${lesson.id}`
+                : topic.id === "webhooks"
+                  ? `webhooks:${currentGroup}`
+                  : topic.id
+            }
             onChange={(event) => {
               if (event.target.value.startsWith("bill-payments:"))
                 selectGuide("bill-payments", event.target.value.slice("bill-payments:".length));
+              else if (event.target.value.startsWith("webhooks:"))
+                selectGuide("webhooks", undefined, event.target.value.slice("webhooks:".length));
               else if (event.target.value === "payment-methods") openCatalog();
               else if (event.target.value === "payment-methods:MOBILE_MONEY")
                 openCatalog("MOBILE_MONEY");
@@ -590,6 +606,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
                           ` · ${t("Coming soon", "Bientôt disponible")}`}
                       </option>
                     ))}
+                    <option value="webhooks:bills">{businessApiTopic("webhooks")[language]}</option>
                   </optgroup>
                   <optgroup
                     disabled={!billPaymentsApiReady}
@@ -616,7 +633,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
                     {item.children.map((child) => (
                       <option
                         key={child.id}
-                        value={child.id}
+                        value={child.id === "webhooks" ? `webhooks:${item.id}` : child.id}
                         disabled={!apiGuideAvailable(child.id, billPaymentsApiReady)}
                       >
                         {businessApiTopic(child.id)[language]}

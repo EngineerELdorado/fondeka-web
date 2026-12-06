@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   apiGuideMenuItems,
+  guideMenuGroupForTrack,
   guideTrack,
   type GuideMenuGroup,
   type GuideTrack,
@@ -28,18 +29,20 @@ import { useI18n } from "@/lib/i18n";
 function GuideMenuSection({
   group,
   current,
+  currentGroup,
   renderGuide,
   onOpenCatalog,
   billPaymentsApiReady,
 }: {
   group: GuideMenuGroup;
   current: string;
-  renderGuide: (id: GuideTrack["id"]) => ReactNode;
+  currentGroup?: GuideMenuGroup["id"];
+  renderGuide: (id: GuideTrack["id"], group?: GuideMenuGroup["id"]) => ReactNode;
   onOpenCatalog: (kind?: ApiPaymentKind) => void;
   billPaymentsApiReady: boolean;
 }) {
   const { language, t } = useI18n();
-  const active = group.children.some((item) => item.id === current);
+  const active = group.id === currentGroup;
   const [open, setOpen] = useState(
     active || (group.id === "mobile-money" && ["overview", "quickstart"].includes(current)),
   );
@@ -57,7 +60,9 @@ function GuideMenuSection({
       data-guide-tone={group.tone}
       data-active={active}
       open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
+      }}
     >
       <summary>
         <span className="guide-nav-icon">
@@ -72,7 +77,7 @@ function GuideMenuSection({
         <ChevronDown size={14} className="guide-menu-chevron" aria-hidden="true" />
       </summary>
       <div className="guide-menu-children">
-        {group.children.map((item) => renderGuide(item.id))}
+        {group.children.map((item) => renderGuide(item.id, group.id))}
       </div>
       {group.catalogKind && (
         <details className="guide-menu-reference">
@@ -100,24 +105,29 @@ function GuideMenuSection({
 
 function BillPaymentMenu({
   current,
+  currentGroup,
   currentLesson,
   completed,
   onSelect,
   available,
   availability,
+  renderGuide,
 }: {
   current: string;
+  currentGroup?: GuideMenuGroup["id"];
   currentLesson: string;
   completed: string[];
-  onSelect: (id: string, lesson?: string) => void;
+  onSelect: (id: string, lesson?: string, group?: GuideMenuGroup["id"]) => void;
   available: boolean;
   availability: BillPaymentApiAvailability;
+  renderGuide: (id: GuideTrack["id"], group?: GuideMenuGroup["id"]) => ReactNode;
 }) {
   const { language, t } = useI18n();
   const track = guideTrack("bill-payments");
-  const active = current === track.id;
+  const active = currentGroup === "bills";
   const referenceActive =
-    active && billPaymentReferenceLessons.some((lesson) => lesson.id === currentLesson);
+    current === track.id &&
+    billPaymentReferenceLessons.some((lesson) => lesson.id === currentLesson);
   const [open, setOpen] = useState(active);
   const [referenceOpen, setReferenceOpen] = useState(referenceActive);
   const referenceList = useRef<HTMLUListElement>(null);
@@ -189,6 +199,7 @@ function BillPaymentMenu({
               </button>
             );
           })}
+          {renderGuide("webhooks", "bills")}
         </div>
         <details
           className="guide-menu-reference"
@@ -234,6 +245,7 @@ function BillPaymentMenu({
 
 export function ApiGuideNavigation({
   current,
+  currentGroup: requestedGroup,
   currentLesson,
   completed,
   onSelect,
@@ -243,18 +255,21 @@ export function ApiGuideNavigation({
   billPaymentsApiAvailability,
 }: {
   current: string;
+  currentGroup?: GuideMenuGroup["id"];
   currentLesson: string;
   completed: string[];
-  onSelect: (id: string, lesson?: string) => void;
+  onSelect: (id: string, lesson?: string, group?: GuideMenuGroup["id"]) => void;
   onOpenCatalog: (kind?: ApiPaymentKind) => void;
   icons: Record<GuideTrack["icon"], LucideIcon>;
   billPaymentsApiReady: boolean;
   billPaymentsApiAvailability: BillPaymentApiAvailability;
 }) {
   const { language, t } = useI18n();
-  function renderGuide(id: GuideTrack["id"]) {
+  const currentGroup = guideMenuGroupForTrack(current, requestedGroup);
+  function renderGuide(id: GuideTrack["id"], group?: GuideMenuGroup["id"]) {
     const item = guideTrack(id);
-    const available = apiGuideAvailable(id, billPaymentsApiReady);
+    const available =
+      apiGuideAvailable(id, billPaymentsApiReady) && (group !== "bills" || billPaymentsApiReady);
     const Icon = icons[item.icon];
     const count = item.lessons.filter((step) => completed.includes(`${item.id}:${step.id}`)).length;
     const done = available && count === item.lessons.length;
@@ -264,9 +279,11 @@ export function ApiGuideNavigation({
         key={item.id}
         disabled={!available}
         data-guide-tone={item.tone}
-        aria-current={item.id === current ? "page" : undefined}
+        aria-current={
+          item.id === current && (!group || group === currentGroup) ? "page" : undefined
+        }
         onClick={() => {
-          if (available) onSelect(item.id);
+          if (available) onSelect(item.id, undefined, group);
         }}
       >
         <span className={`guide-nav-icon ${done ? "complete" : ""}`}>
@@ -307,17 +324,20 @@ export function ApiGuideNavigation({
           <BillPaymentMenu
             key={item.id}
             current={current}
+            currentGroup={currentGroup}
             currentLesson={currentLesson}
             completed={completed}
             onSelect={onSelect}
             available={billPaymentsApiReady}
             availability={billPaymentsApiAvailability}
+            renderGuide={renderGuide}
           />
         ) : (
           <GuideMenuSection
             key={item.id}
             group={item}
             current={current}
+            currentGroup={currentGroup}
             renderGuide={renderGuide}
             onOpenCatalog={onOpenCatalog}
             billPaymentsApiReady={billPaymentsApiReady}
