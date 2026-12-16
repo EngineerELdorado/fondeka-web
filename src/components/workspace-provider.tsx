@@ -19,6 +19,7 @@ import { clearSandboxFundingRecovery } from "@/lib/sandbox-funding";
 import { clearSandboxConversionRecovery } from "@/lib/sandbox-conversion";
 import { deviceHeaders, ensureDeviceSession, resetDeviceIdentityMemory } from "@/lib/device";
 import { DeviceVerification } from "./device-verification";
+import { EnhancedKycBoundary } from "./enhanced-kyc-verification";
 import { clearQueryCache, clearCollectionRecovery } from "@/lib/query-cache";
 import { clearFlowDrafts } from "@/lib/guided-flow";
 import type { ApiEnvironment } from "@/lib/types";
@@ -194,7 +195,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         />
       ) : ready && accountKey ? (
         <div key={accountKey} className="workspace-session">
-          {children}
+          <EnhancedKycBoundary>{children}</EnhancedKycBoundary>
         </div>
       ) : (
         <div className="full-loading">

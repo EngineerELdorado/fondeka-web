@@ -85,6 +85,8 @@ const routes: [RegExp, string[]][] = [
   [/^customer-api\/storage\/presign$/, ["POST"]],
   [/^customer-api\/storage\/object$/, ["DELETE"]],
   [/^customer-api\/accounts\/my-account$/, ["GET"]],
+  [/^customer-api\/kyc\/enhanced-verification$/, ["POST"]],
+  [/^customer-api\/kyc\/enhanced-verification\/latest$/, ["GET"]],
   [/^customer-api\/fiat-wallets(?:\/currencies)?$/, ["GET"]],
   [/^customer-api\/businesses$/, ["GET"]],
   [/^customer-api\/businesses\/\d+$/, ["GET", "PATCH"]],
