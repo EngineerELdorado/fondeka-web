@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { confirmSignIn, signIn, signOut } from "aws-amplify/auth";
 import { Hub } from "aws-amplify/utils";
 import { ArrowLeft, ArrowRight, Mail, ShieldCheck, Sparkles } from "lucide-react";
@@ -20,6 +20,7 @@ export default function Login() {
   const [code, setCode] = useState("");
   const [step, setStep] = useState("email");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [sessionState, setSessionState] = useState<"checking" | "guest" | "authenticated">(
@@ -91,17 +92,19 @@ export default function Login() {
         ),
       );
     setStep("code");
+    setCode("");
     setCooldown(180);
   }
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy || sessionState !== "guest") return;
+  async function authenticate(challengeResponse = code) {
+    if (submitting.current || busy || sessionState !== "guest") return;
+    if (step === "code" && !/^[0-9]{6}$/.test(challengeResponse)) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
       if (step === "email") await sendCode();
       else {
-        const result = await confirmSignIn({ challengeResponse: code });
+        const result = await confirmSignIn({ challengeResponse });
         if (!result.isSignedIn)
           throw new Error(
             t(
@@ -122,8 +125,13 @@ export default function Login() {
             ),
       );
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void authenticate();
   }
   return (
     <main id="main-content" className="login-screen">
@@ -241,7 +249,14 @@ export default function Login() {
                       <input
                         key="code"
                         value={code}
-                        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        onChange={(e) => {
+                          const nextCode = e.target.value.replace(/\D/g, "").slice(0, 6);
+                          setCode(nextCode);
+                          setError("");
+                          if (nextCode.length === 6 && nextCode !== code)
+                            void authenticate(nextCode);
+                        }}
+                        disabled={busy}
                         required
                         pattern="[0-9]{6}"
                         inputMode="numeric"

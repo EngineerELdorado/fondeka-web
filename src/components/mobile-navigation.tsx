@@ -1,5 +1,6 @@
 "use client";
 import { useUiText } from "@/lib/use-ui-text";
+import { useI18n } from "@/lib/i18n";
 import { useState } from "react";
 
 import { BusinessToolLink as Link } from "@/components/business-tool-link";
@@ -18,7 +19,7 @@ import {
 import { Modal } from "./ui";
 import { DeveloperSectionLinks } from "./developer-section-links";
 import { StoreSectionLinks } from "./store-section-links";
-import { ResellerNavigationLink } from "./reseller-entry";
+import { ResellerNavigationLink, useResellerDiscovery } from "./reseller-entry";
 
 const tabs = [
   { href: "/overview", label: "Overview", icon: House },
@@ -41,6 +42,8 @@ export function MobileNavigation({
   onLogout: () => void;
 }) {
   const uiText = useUiText();
+  const { t } = useI18n();
+  const { isNew: resellerIsNew } = useResellerDiscovery();
   const [storesOpen, setStoresOpen] = useState(false);
   const [expansion, setExpansion] = useState<{ path: string; open: boolean }>();
   const apiOpen =
@@ -96,12 +99,17 @@ export function MobileNavigation({
             setStoresOpen(false);
             onOpen();
           }}
-          aria-label={uiText("More options")}
+          aria-label={
+            resellerIsNew
+              ? t("More options, new Reseller menu", "Plus d’options, nouveau menu Revendeur")
+              : uiText("More options")
+          }
           aria-haspopup="dialog"
           aria-expanded={open}
         >
           <span className="mobile-tab-icon">
             <MoreHorizontal size={23} />
+            {resellerIsNew && <span className="reseller-new-dot" aria-hidden="true" />}
           </span>
           <span>{uiText("More")}</span>
         </button>
