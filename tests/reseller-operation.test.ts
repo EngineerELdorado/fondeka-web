@@ -107,6 +107,76 @@ test("sale feedback distinguishes uncertain outcomes and failures and resets onl
   await f.client.finish(async () => {});
   assert.equal(resellerSaleFeedback(f.client.getSnapshot())?.phase, "uncertain");
 });
+test("closing a completed sale stays dismissed after recovery without removing its receipt", async () => {
+  const result = {
+    id: 18,
+    status: "COMPLETED",
+    receipt: { status: "COMPLETED", payload: { tokens: ["TEST-TOKEN"] } },
+  };
+  const original = fixture("sale", async () => result);
+  await original.client.initialize();
+  await original.client.submit("/customer-api/bill-payments/bill-products/3/pay", {
+    operationType: "PAY",
+    paymentMethod: { id: 8 },
+  });
+  const key = resellerSaleFeedback(original.client.getSnapshot())!.key;
+  original.client.dismissFeedback(key);
+  original.client.dispose();
+
+  const restored = fixture("sale", async () => result, "account-a", original.saved);
+  const visible: boolean[] = [];
+  restored.client.subscribe(() => {
+    const state = restored.client.getSnapshot();
+    const feedback = resellerSaleFeedback(state);
+    if (feedback) visible.push(state.dismissedFeedbackKey !== feedback.key);
+  });
+  await restored.client.initialize();
+  assert.ok(visible.length > 0);
+  assert.ok(
+    visible.every((open) => !open),
+    "recovery must not briefly reopen the popup",
+  );
+  assert.equal(restored.client.getSnapshot().dismissedFeedbackKey, key);
+  assert.deepEqual(restored.client.getSnapshot().record?.result?.receipt, result.receipt);
+  assert.equal(restored.calls.filter((call) => call.init?.method === "POST").length, 0);
+  await restored.client.finish(async () => {});
+  assert.equal(restored.saved.size, 0);
+});
+test("a dismissed pending sale still announces completion after returning to the page", async () => {
+  const original = fixture("sale", async () => ({ id: 18, status: "PROCESSING" }));
+  await original.client.initialize();
+  await original.client.submit("/customer-api/bill-payments/bill-products/3/pay", {
+    operationType: "PAY",
+    paymentMethod: { id: 8 },
+  });
+  const pending = resellerSaleFeedback(original.client.getSnapshot())!.key;
+  original.client.dismissFeedback(pending);
+  original.client.dispose();
+
+  let resolve!: (value: unknown) => void;
+  const restored = fixture(
+    "sale",
+    async () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+    "account-a",
+    original.saved,
+  );
+  const recovering = restored.client.initialize();
+  assert.equal(restored.client.getSnapshot().dismissedFeedbackKey, pending);
+  assert.equal(resellerSaleFeedback(restored.client.getSnapshot())?.key, pending);
+  restored.client.dismissFeedback(pending);
+  resolve({ id: 18, status: "COMPLETED" });
+  await recovering;
+  const completed = resellerSaleFeedback(restored.client.getSnapshot())!;
+  assert.equal(completed.phase, "completed");
+  assert.notEqual(completed.key, restored.client.getSnapshot().dismissedFeedbackKey);
+
+  const otherAccount = fixture("sale", async () => undefined, "account-b", original.saved);
+  await otherAccount.client.initialize();
+  assert.equal(otherAccount.client.getSnapshot().dismissedFeedbackKey, undefined);
+});
 test("two tabs share the operation lock and cannot authorize two requests", async () => {
   const saved = new Map<string, string>();
   const storage = {

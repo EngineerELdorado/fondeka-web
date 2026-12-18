@@ -27,6 +27,7 @@ export type OperationState = {
   record?: OperationRecord;
   error?: string;
   blocked?: boolean;
+  dismissedFeedbackKey?: string;
 };
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -143,6 +144,23 @@ export class ResellerOperation {
     this.options.storage.setItem(this.key, JSON.stringify(record));
     this.update({ record });
   }
+  private readDismissedFeedback() {
+    try {
+      return this.options.storage.getItem(this.key + ":dismissed-feedback") || undefined;
+    } catch {
+      // Optional display preferences must not block payment recovery.
+    }
+  }
+  dismissFeedback(key: string) {
+    if (!this.active) return;
+    this.update({ dismissedFeedbackKey: key });
+    try {
+      // Keep display preferences separate so an in-flight status read cannot overwrite them.
+      this.options.storage.setItem(this.key + ":dismissed-feedback", key);
+    } catch {
+      // The popup still closes when browser storage is unavailable.
+    }
+  }
   private async exclusive(run: () => Promise<void>) {
     if (!this.active || this.state.busy) return;
     this.update({ busy: true, error: undefined });
@@ -164,7 +182,12 @@ export class ResellerOperation {
   async initialize() {
     await this.exclusive(async () => {
       try {
-        this.update({ record: this.read(), ready: false, blocked: false });
+        this.update({
+          record: this.read(),
+          dismissedFeedbackKey: this.readDismissedFeedback(),
+          ready: false,
+          blocked: false,
+        });
         if (this.state.record || this.options.kind === "fund") await this.reconcile();
         this.update({ ready: true, blocked: false });
       } catch (error) {
@@ -323,7 +346,18 @@ export class ResellerOperation {
       await beforeClear();
       if (!this.active) return;
       this.options.storage.removeItem(this.key);
-      this.update({ record: undefined, error: undefined, blocked: false, ready: true });
+      try {
+        this.options.storage.removeItem(this.key + ":dismissed-feedback");
+      } catch {
+        // A stale display preference cannot match the next operation's feedback key.
+      }
+      this.update({
+        record: undefined,
+        dismissedFeedbackKey: undefined,
+        error: undefined,
+        blocked: false,
+        ready: true,
+      });
     });
   }
 }

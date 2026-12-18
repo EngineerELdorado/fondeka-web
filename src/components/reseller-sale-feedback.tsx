@@ -17,19 +17,20 @@ export function ResellerSaleFeedback({
   const { t } = useI18n();
   const state = useOperationState(client);
   const feedback = resellerSaleFeedback(state);
-  const [dismissed, setDismissed] = useState<string>();
+  const [opened, setOpened] = useState<string>();
   const refreshed = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (feedback?.phase !== "completed" || refreshed.current === feedback.key) return;
     refreshed.current = feedback.key;
     void refresh().catch(() => {});
   }, [feedback?.phase, feedback?.key, refresh]);
-  const open = !!feedback && dismissed !== feedback.key;
+  const open =
+    !!feedback && (opened === feedback.key || state.dismissedFeedbackKey !== feedback.key);
   const content = (
     <ResellerOperationStatus
       client={client}
       refresh={refresh}
-      onOpen={!open && state.record ? () => setDismissed(undefined) : undefined}
+      onOpen={!open && state.record ? () => setOpened(feedback?.key) : undefined}
     />
   );
   if (!open) return content;
@@ -38,7 +39,10 @@ export function ResellerSaleFeedback({
       title={t("Customer sale", "Vente client")}
       className="reseller-sale-dialog"
       busy={state.busy && !state.record?.transactionId}
-      onClose={() => setDismissed(feedback.key)}
+      onClose={() => {
+        setOpened(undefined);
+        client.dismissFeedback(feedback.key);
+      }}
     >
       {feedback.phase === "submitting" ? (
         <div className="reseller-submitting" role="status" aria-live="polite">
