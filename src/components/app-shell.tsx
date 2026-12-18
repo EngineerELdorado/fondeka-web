@@ -4,7 +4,7 @@ import { useUrlState } from "@/lib/use-url-state";
 
 import { BusinessToolLink as Link } from "@/components/business-tool-link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -31,6 +31,7 @@ import { DeveloperSectionLinks } from "./developer-section-links";
 import { StoreSectionLinks } from "./store-section-links";
 import { WorkspaceBusinessId } from "./workspace-business-id";
 import { developerSections } from "@/lib/developer-navigation";
+import { ResellerNavigationLink } from "./reseller-entry";
 
 const navigation = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -82,36 +83,41 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <p className="nav-caption">{uiText("WORKSPACE")}</p>
         <nav aria-label={uiText("Main navigation")}>
-          {navigation.map(({ href, label, icon: Icon }) =>
-            href === "/developers" || href === "/stores" ? (
-              <SidebarNavigationGroup
-                key={href}
-                id={href === "/stores" ? "stores-submenu" : "developer-submenu"}
-                label={uiText(label)}
-                icon={Icon}
-                active={activeLink(href)}
-                location={pathname + (sharedActive ? "?view=shared" : "")}
-              >
-                {href === "/stores" ? (
-                  <StoreSectionLinks pathname={activePath} onNavigate={() => setOpen(false)} />
-                ) : (
-                  <DeveloperSectionLinks pathname={pathname} onNavigate={() => setOpen(false)} />
-                )}
-              </SidebarNavigationGroup>
-            ) : (
-              <Link
-                key={href}
-                href={href}
-                className={`nav-item ${activeLink(href) ? "active" : ""}`}
-                aria-current={activeLink(href) ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                <Icon size={19} />
-                <span>{uiText(label)}</span>
-                {activeLink(href) && <span className="nav-active-dot" />}
-              </Link>
-            ),
-          )}
+          {navigation.map(({ href, label, icon: Icon }) => (
+            <Fragment key={href}>
+              {href === "/developers" && (
+                <ResellerNavigationLink pathname={pathname} onNavigate={() => setOpen(false)} />
+              )}
+              {href === "/developers" || href === "/stores" ? (
+                <SidebarNavigationGroup
+                  key={href}
+                  id={href === "/stores" ? "stores-submenu" : "developer-submenu"}
+                  label={uiText(label)}
+                  icon={Icon}
+                  active={activeLink(href)}
+                  location={pathname + (sharedActive ? "?view=shared" : "")}
+                >
+                  {href === "/stores" ? (
+                    <StoreSectionLinks pathname={activePath} onNavigate={() => setOpen(false)} />
+                  ) : (
+                    <DeveloperSectionLinks pathname={pathname} onNavigate={() => setOpen(false)} />
+                  )}
+                </SidebarNavigationGroup>
+              ) : (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`nav-item ${activeLink(href) ? "active" : ""}`}
+                  aria-current={activeLink(href) ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon size={19} />
+                  <span>{uiText(label)}</span>
+                  {activeLink(href) && <span className="nav-active-dot" />}
+                </Link>
+              )}
+            </Fragment>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="help-card">

@@ -6,6 +6,10 @@ export function normalizeCountry(value: unknown) {
   const code = value.trim().toUpperCase();
   return countryCodes.has(code) ? code : undefined;
 }
+export function countryDialCode(country: string) {
+  const callingCode = countries.find(([code]) => code === normalizeCountry(country))?.[1];
+  return callingCode ? `+${callingCode}` : "";
+}
 export function countryFromHeaders(headers: Pick<Headers, "get">) {
   for (const name of [
     "x-vercel-ip-country",

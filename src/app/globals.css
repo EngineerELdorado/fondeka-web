@@ -3698,6 +3698,357 @@ textarea {
 .verification-card > .button {
   width: 100%;
 }
+.reseller-market {
+  display: flex;
+  align-items: center;
+}
+.reseller-market label {
+  min-width: 180px;
+  font-size: var(--text-xs);
+}
+.reseller-market select {
+  max-width: 240px;
+}
+.reseller-intro,
+.reseller-form,
+.reseller-operation {
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.reseller-intro {
+  display: grid;
+  gap: 24px;
+}
+.reseller-activation-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.reseller-activation-action > div {
+  display: grid;
+  gap: 8px;
+}
+.reseller-activation-action strong {
+  font-size: var(--text-title);
+  color: var(--accent);
+}
+.reseller-funding-minimum {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+.reseller-funding-dialog .reseller-form,
+.reseller-transfer-dialog .reseller-form {
+  padding: 0;
+  margin: 0;
+}
+.reseller-disclosure summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.reseller-disclosure[open] > summary {
+  margin-bottom: 16px;
+}
+.reseller-bank-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reseller-intro > .button,
+.reseller-intro > .info-box,
+.reseller-stock-info {
+  grid-column: 1 / -1;
+}
+.reseller-intro p,
+.reseller-form > p,
+.reseller-review p {
+  line-height: 1.7;
+  color: var(--muted);
+}
+.reseller-intro h2,
+.reseller-form h2,
+.reseller-operation h2 {
+  font-size: var(--text-lg);
+  margin: 0 0 10px;
+}
+.reseller-stock-info {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.reseller-stock-info summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.reseller-form,
+.reseller-sale-fields {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.reseller-form fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.reseller-form fieldset:disabled {
+  opacity: 0.6;
+}
+.reseller-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.reseller-amount {
+  display: block;
+  font-size: clamp(28px, 4vw, 42px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.reseller-tabs {
+  margin: 28px 0 24px;
+}
+.reseller-tabs,
+.reseller-history .filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reseller-tabs button,
+.reseller-history .filter-tabs button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 11px 18px;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.reseller-tabs button.active,
+.reseller-history .filter-tabs button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reseller-products {
+  padding: 28px;
+}
+.reseller-product-grid {
+  display: grid;
+  margin-top: 24px;
+}
+.reseller-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.reseller-product-copy {
+  display: grid;
+  gap: 8px;
+}
+.reseller-product h3,
+.reseller-product p {
+  margin: 0;
+}
+.reseller-product strong {
+  color: var(--accent);
+}
+.reseller-product small {
+  color: var(--muted);
+}
+.reseller-overview {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.75fr) minmax(0, 1.25fr);
+  gap: 24px;
+  align-items: start;
+}
+.reseller-balance,
+.reseller-history {
+  display: grid;
+  gap: 20px;
+  padding: 26px;
+  min-width: 0;
+}
+.reseller-balance > p {
+  margin: 0;
+}
+.reseller-history-row {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.reseller-history-row summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+}
+.reseller-history-row summary span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.reseller-history-row summary span:last-child {
+  text-align: right;
+}
+.reseller-history-row small,
+.reseller-history-row p {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.reseller-history-row strong {
+  overflow-wrap: anywhere;
+}
+.reseller-section-heading {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.reseller-section-heading p {
+  margin: 0;
+  line-height: 1.65;
+}
+.reseller-operation .detail-list {
+  margin-top: 20px;
+}
+.reseller-operation .reseller-actions {
+  margin-top: 20px;
+}
+.reseller-sale-dialog .reseller-operation {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.reseller-submitting {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 28px 0;
+  text-align: center;
+}
+.reseller-submitting h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.reseller-submitting > .spinner,
+.reseller-sale-dialog .tool-icon .spinner {
+  width: 24px;
+  height: 24px;
+}
+.reseller-payment-steps {
+  margin-top: 24px;
+}
+.bill-receipt-dialog {
+  max-width: 820px;
+}
+.bill-receipt-preview {
+  display: block;
+  width: 100%;
+  height: min(62dvh, 720px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.bill-receipt-actions {
+  margin-top: 20px;
+}
+.reseller-token {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 20px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+}
+.reseller-token code {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.reseller-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  list-style: none;
+  padding: 0 0 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.reseller-steps .active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.reseller-account-search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: end;
+}
+.reseller-sale-fields .info-box h3 {
+  margin-top: 0;
+}
+.reseller-review .detail-list {
+  margin-top: 18px;
+}
+@media (max-width: 760px) {
+  .reseller-overview {
+    grid-template-columns: 1fr;
+  }
+  .reseller-market,
+  .reseller-market label {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .reseller-market select {
+    max-width: none;
+  }
+  .page-heading:has(.reseller-market) .heading-actions {
+    width: 100%;
+  }
+  .page-heading:has(.reseller-market) .reseller-market {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .reseller-activation-action,
+  .reseller-product {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .reseller-intro,
+  .reseller-form,
+  .reseller-operation,
+  .reseller-products,
+  .reseller-balance,
+  .reseller-history {
+    padding: 20px;
+  }
+  .reseller-account-search {
+    grid-template-columns: 1fr;
+  }
+  .reseller-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .reseller-actions > .button {
+    width: 100%;
+  }
+  .reseller-history-row summary {
+    flex-wrap: wrap;
+  }
+}
 .enhanced-kyc-screen {
   position: relative;
   display: grid;

@@ -18,6 +18,7 @@ import {
 import { Modal } from "./ui";
 import { DeveloperSectionLinks } from "./developer-section-links";
 import { StoreSectionLinks } from "./store-section-links";
+import { ResellerNavigationLink } from "./reseller-entry";
 
 const tabs = [
   { href: "/overview", label: "Overview", icon: House },
@@ -45,7 +46,10 @@ export function MobileNavigation({
   const apiOpen =
     expansion?.path === pathname ? expansion.open : pathname.startsWith("/developers");
 
-  const moreActive = pathname.startsWith("/developers") || pathname.startsWith("/settings");
+  const moreActive =
+    pathname.startsWith("/developers") ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/reseller");
   return (
     <>
       <nav className="mobile-bottom-nav" aria-label={uiText("Mobile navigation")}>
@@ -114,6 +118,7 @@ export function MobileNavigation({
       {open && (
         <Modal title={uiText("Your workspace")} variant="sheet" onClose={onClose}>
           <div className="mobile-more-links">
+            <ResellerNavigationLink pathname={pathname} mobile onNavigate={onClose} />
             <button
               type="button"
               className="mobile-api-parent"

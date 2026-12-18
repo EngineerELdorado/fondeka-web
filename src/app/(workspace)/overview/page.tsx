@@ -7,6 +7,7 @@ import { OwnerOverview } from "@/components/owner-overview";
 import { BusinessToolsGate } from "@/components/business-tools-provider";
 import { businessTools } from "@/components/business-tools-screen";
 import { useI18n } from "@/lib/i18n";
+import { ResellerEntry } from "@/components/reseller-entry";
 
 export default function Overview() {
   const { t, language } = useI18n();
@@ -78,6 +79,7 @@ export default function Overview() {
         </span>
       </div>
       <div className="tools-grid business-tools-grid">
+        <ResellerEntry />
         {businessTools.map(
           ({ icon: Icon, title, titleFr, description, descriptionFr, href, color }) => (
             <Link href={href} key={href} className="tool-card">

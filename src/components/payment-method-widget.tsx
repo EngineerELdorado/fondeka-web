@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { PaymentMethodPicker } from "./payment-method-picker";
 import { PaymentCountrySelector } from "./payment-country-selector";
+import { MobileMoneyPhoneInput } from "./mobile-money-phone-input";
 import { useDetectedPaymentCountry } from "./payment-country-provider";
 import { resolvePaymentCountry } from "@/lib/payment-country";
 import {
@@ -328,21 +329,13 @@ export function PaymentMethodWidget({
           />
         )}
         {selected?.type === "MOBILE_MONEY" && (
-          <label className="activation-method-details">
-            {t.phone}
-            <input
-              type="tel"
-              value={phone}
-              onChange={(event) => {
-                setPhone(event.target.value);
-                setError("");
-              }}
-              required
-              maxLength={254}
-              autoComplete="tel"
-              placeholder={t.phoneHint}
-            />
-          </label>
+          <MobileMoneyPhoneInput
+            value={phone}
+            onChange={(value) => {
+              setPhone(value);
+              setError("");
+            }}
+          />
         )}
         {selected?.type === "CRYPTO" && (
           <div className="activation-method-details">

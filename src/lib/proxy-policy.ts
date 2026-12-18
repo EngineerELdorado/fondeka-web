@@ -1,4 +1,18 @@
 const routes: [RegExp, string[]][] = [
+  [
+    /^customer-api\/resellers\/(me|onboarding|rewards|entries|enrollment-payment-methods|enrollment-payments\/(?:current|[1-9][0-9]*))$/,
+    ["GET"],
+  ],
+  [/^customer-api\/resellers\/(enroll|redeem|enrollment-payments)$/, ["POST"]],
+  [
+    /^customer-api\/bill-products(?:\/[1-9][0-9]*\/offers|\/offers\/[1-9][0-9]*\/options)?$/,
+    ["GET"],
+  ],
+  [
+    /^customer-api\/bill-payments\/bill-products\/[1-9][0-9]*\/(?:provinces|accounts\/[A-Za-z0-9_+@][A-Za-z0-9_+@.,: -]{0,253})$/,
+    ["GET"],
+  ],
+  [/^customer-api\/bill-payments\/bill-products\/[1-9][0-9]*\/pay$/, ["POST"]],
   [/^customer-api\/commerce\/stores\/\d+\/expenses$/, ["GET", "POST"]],
   [
     /^customer-api\/commerce\/stores\/\d+\/expenses\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/history$/i,
