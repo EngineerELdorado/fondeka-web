@@ -7,6 +7,7 @@ export interface Page<T> {
 }
 
 export interface Store {
+  receiptFields?: import("./store-receipt").ReceiptField[];
   id: number;
   posFeatures?: import("./pos-management").PosFeatures;
   posCorrectionPolicy?: import("./pos-management").CorrectionPolicy;
@@ -41,6 +42,7 @@ export interface Store {
   createdAt?: string;
 }
 export interface StoreInput {
+  receiptFields?: import("./store-receipt").ReceiptField[];
   name: string;
   description: string;
   defaultCurrency: string;
@@ -96,6 +98,7 @@ export interface PaymentInput {
   feeInclusion: "ABSORBED" | "ON_TOP";
 }
 export interface Order {
+  storeReceiptFields?: import("./store-receipt").ReceiptField[];
   id: number;
   version?: number;
   posActions?: import("./pos-management").PosActions;

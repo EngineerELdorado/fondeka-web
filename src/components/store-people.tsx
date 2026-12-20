@@ -12,6 +12,8 @@ import { useWorkspace } from "./workspace-provider";
 import { Badge, Loading, ErrorState, Empty, Modal, Pagination, SubmitButton } from "./ui";
 import { SalesPanel } from "./store-sales";
 import { CustomerCreateFlow, StaffCreateFlow } from "./people-create-flow";
+import { CustomerSearch } from "./customer-search";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 type CustomerFormProps = {
   storeId: number;
   customer?: Customer;
@@ -122,8 +124,10 @@ export function CustomersPanel({ store }: { store: Store }) {
   const { t } = useI18n();
   const { values, update, page } = useUrlState();
   const { refresh } = useWorkspace();
+  const search = values.get("customerQuery") || "";
+  const query = useDebouncedValue(search.trim());
   const customers = useQuery<Page<Customer>>(
-    `/customer-api/commerce/stores/${storeId}/customers?page=${page}&size=20`,
+    `/customer-api/commerce/stores/${storeId}/customers?${new URLSearchParams({ page: String(page), size: "20", query })}`,
   );
   const selectedId = values.get("customer");
   const selected = useQuery<Customer>(
@@ -166,17 +170,32 @@ export function CustomersPanel({ store }: { store: Store }) {
           {t("Create customer", "Créer un client")}
         </button>
       </div>
+      <CustomerSearch
+        value={search}
+        onChange={(value) => update({ customerQuery: value, page: 0 }, true)}
+      />
       {customers.loading ? (
         <Loading />
       ) : customers.error ? (
         <ErrorState message={customers.error} retry={refresh} />
       ) : !customers.data?.content.length ? (
         <Empty
-          title={t("Your customers", "Vos clients")}
-          description={t(
-            "Create a customer to keep their details and related sales together.",
-            "Créez un client pour retrouver ses coordonnées et ses ventes.",
-          )}
+          title={
+            query
+              ? t("No matching customers", "Aucun client correspondant")
+              : t("Your customers", "Vos clients")
+          }
+          description={
+            query
+              ? t(
+                  "Try another name, email or phone number.",
+                  "Essayez un autre nom, e-mail ou numéro de téléphone.",
+                )
+              : t(
+                  "Create a customer to keep their details and related sales together.",
+                  "Créez un client pour retrouver ses coordonnées et ses ventes.",
+                )
+          }
         >
           <button className="button primary" onClick={() => setCreating(true)}>
             {t("Create customer", "Créer un client")}

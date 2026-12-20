@@ -110,6 +110,7 @@ export function reportQuery(
 export function storeUpdateInput(store: Store, patch: Partial<import("./types").StoreInput> = {}) {
   const keys = [
     "name",
+    "receiptFields",
     "slug",
     "description",
     "defaultCurrency",
@@ -130,7 +131,12 @@ export function storeUpdateInput(store: Store, patch: Partial<import("./types").
     "status",
     "visibility",
   ] as const;
-  return { ...Object.fromEntries(keys.map((key) => [key, store[key] ?? null])), ...patch };
+  return {
+    ...Object.fromEntries(
+      keys.map((key) => [key, store[key] ?? (key === "receiptFields" ? [] : null)]),
+    ),
+    ...patch,
+  };
 }
 /** Preserve concurrent server changes to settings the customer did not edit. */
 export function storeEditInput(
@@ -142,7 +148,9 @@ export function storeEditInput(
   const changes = Object.fromEntries(
     Object.entries(draft).filter(
       ([key, value]) =>
-        key in baseline && (value ?? "") !== (baseline[key as keyof typeof baseline] ?? ""),
+        key in baseline &&
+        JSON.stringify(value ?? "") !==
+          JSON.stringify(baseline[key as keyof typeof baseline] ?? ""),
     ),
   );
   return storeUpdateInput(current, changes);

@@ -6,6 +6,7 @@ import { useQuery } from "@/lib/use-query";
 import { useUrlState } from "@/lib/use-url-state";
 import { money, date, label } from "@/lib/format";
 import { receiptHtml, receiptText } from "@/lib/receipt";
+import { receiptFields } from "@/lib/store-receipt";
 import { orderBuyerFee, orderBuyerTotal } from "@/lib/commerce-payments";
 import { reportQuery, canUseStore, isStoreOwner } from "@/lib/commerce";
 import { posOrderPath } from "@/lib/pos-payment";
@@ -249,6 +250,7 @@ export function SaleDetail({
       <dl className="detail-list">
         {[
           [t("Store", "Boutique"), sale.storeName],
+          ...receiptFields(sale.storeReceiptFields).map((field) => [field.label, field.value]),
           [t("Customer", "Client"), sale.buyerName || t("Walk-in customer", "Client de passage")],
           [t("Phone", "Téléphone"), sale.buyerPhone],
           [t("Email", "E-mail"), sale.buyerEmail],
@@ -297,8 +299,8 @@ export function SaleDetail({
             ),
           ],
           [t("Due date", "Échéance"), sale.paymentDueDate],
-        ].map(([k, v]) => (
-          <div key={k}>
+        ].map(([k, v], index) => (
+          <div key={`${index}:${k}`}>
             <dt>{k}</dt>
             <dd>{v || "—"}</dd>
           </div>

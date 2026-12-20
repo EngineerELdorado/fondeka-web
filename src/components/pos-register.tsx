@@ -33,6 +33,8 @@ import { parseCommerceQuote, type CommercePaymentQuote } from "@/lib/commerce-pa
 import type { PaymentSelection } from "@/lib/business-tools";
 import { assertDiscountQuote, discountInput, hasPosFeature } from "@/lib/pos-management";
 import { DiscountFields, emptyDiscount, type DiscountDraft } from "./pos-discount";
+import { CustomerSearch } from "./customer-search";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 export function PosRegister({ store }: { store: Store }) {
   const { t } = useI18n();
   const { refresh, notify } = useWorkspace();
@@ -45,6 +47,8 @@ export function PosRegister({ store }: { store: Store }) {
   const [cart, setCart] = useState<{ product: Product; quantity: number }[]>([]);
   const [customer, setCustomer] = useState<Customer>();
   const [customerPage, setCustomerPage] = useState(0);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const customerQuery = useDebouncedValue(customerSearch.trim());
   const [creatingCustomer, setCreatingCustomer] = useState(false);
   const [billing, setBilling] = useState(store.defaultCurrency);
   const [currency, setCurrency] = useState(store.defaultCurrency);
@@ -77,7 +81,7 @@ export function PosRegister({ store }: { store: Store }) {
   );
   const customers = useQuery<Page<Customer>>(
     review && canUseStore(store, "CUSTOMERS")
-      ? `/customer-api/commerce/stores/${store.id}/customers?page=${customerPage}&size=20`
+      ? `/customer-api/commerce/stores/${store.id}/customers?${new URLSearchParams({ page: String(customerPage), size: "20", query: customerQuery })}`
       : null,
   );
   useEffect(() => {
@@ -338,11 +342,28 @@ export function PosRegister({ store }: { store: Store }) {
       prepare: () => calculate(),
       render: () => (
         <div className="form-stack">
+          {canUseStore(store, "CUSTOMERS") && (
+            <CustomerSearch
+              value={customerSearch}
+              disabled={busy || uncertain}
+              onChange={(value) => {
+                setCustomerSearch(value);
+                setCustomerPage(0);
+              }}
+            />
+          )}
           <label>
             {t("Customer", "Client")}
             <select
+              aria-label={t("Customer", "Client")}
               value={customer?.id || ""}
-              disabled={busy || uncertain || !canUseStore(store, "CUSTOMERS")}
+              disabled={
+                busy ||
+                uncertain ||
+                customers.loading ||
+                customerSearch.trim() !== customerQuery ||
+                !canUseStore(store, "CUSTOMERS")
+              }
               onChange={(e) => {
                 setCustomer(customers.data?.content.find((c) => String(c.id) === e.target.value));
                 invalidate();
@@ -370,6 +391,14 @@ export function PosRegister({ store }: { store: Store }) {
             />
           )}
           {customers.error && <p role="alert">{customers.error}</p>}
+          {customerQuery &&
+            !customers.loading &&
+            !customers.error &&
+            !customers.data?.content.length && (
+              <p className="muted" role="status">
+                {t("No matching customers.", "Aucun client correspondant.")}
+              </p>
+            )}
           {!canUseStore(store, "CUSTOMERS") && (
             <p className="muted">
               {t(

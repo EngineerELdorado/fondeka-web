@@ -375,6 +375,9 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
   const method = init.method ?? "GET";
   const body = typeof init.body === "string" ? JSON.parse(init.body) : {};
   const db = data();
+  for (const order of db.orders)
+    order.storeReceiptFields =
+      db.stores.find((store) => store.id === order.storeId)?.receiptFields || [];
   seedDemoTraining(db.products);
   const training = demoTrainingRequest(route, method, body, url.searchParams, db.products);
   if (training?.handled) return structuredClone(training.data) as T;
@@ -545,6 +548,7 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
         reference: `FK-DEMO-${Date.now()}`,
         storeId,
         storeName: store.name,
+        storeReceiptFields: store.receiptFields || [],
         buyerName: input.buyerName || "Walk-in customer",
         channel: "POS",
         status: input.paymentMode === "FONDEKA" ? "PENDING_PAYMENT" : input.paymentStatus || "PAID",
@@ -809,6 +813,8 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
     );
   } else if (/^\/commerce\/stores\/\d+\/customers(?:\/\d+(?:\/orders)?)?$/.test(route)) {
     const storeId = Number(route.split("/")[3]);
+    const query = (url.searchParams.get("query") || "").trim().toLocaleLowerCase();
+    const phoneDigits = /^[+0-9\s().-]+$/.test(query) ? query.replace(/\D/g, "") : "";
     const id = Number(route.split("/")[5]);
     if (route.endsWith("/orders"))
       result = paginate(
@@ -827,7 +833,20 @@ export async function demoRequest<T>(path: string, init: RequestInit = {}): Prom
       result = c;
     } else
       result = paginate(
-        db.customers.filter((c) => c.storeId === storeId),
+        db.customers.filter(
+          (c) =>
+            (c.storeId === storeId &&
+              [c.name, c.email, c.phone].some((value) =>
+                String(value || "")
+                  .toLocaleLowerCase()
+                  .includes(query),
+              )) ||
+            (c.storeId === storeId &&
+              !!phoneDigits &&
+              String(c.phone || "")
+                .replace(/\D/g, "")
+                .includes(phoneDigits)),
+        ),
         url.searchParams,
       );
   } else if (/^\/commerce\/stores\/\d+\/staff(?:\/\d+)?$/.test(route)) {

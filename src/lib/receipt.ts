@@ -1,12 +1,13 @@
 import type { Order } from "./types";
 import { orderBuyerFee, orderBuyerTotal } from "./commerce-payments";
+import { receiptFields } from "./store-receipt";
 export function escapeHtml(value: unknown) {
   return String(value ?? "").replace(
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
   );
 }
-export function receiptText(order: Order, language = "en") {
+function receiptBody(order: Order, language = "en") {
   const fr = language === "fr";
   const buyerFee = orderBuyerFee(order);
   const total = orderBuyerTotal(order);
@@ -18,7 +19,6 @@ export function receiptText(order: Order, language = "en") {
           currency: c || order.totalCurrency,
         }).format(v);
   return [
-    order.storeName || "Fondeka",
     fr ? "Reçu" : "Receipt",
     order.reference,
     new Date(order.createdAt).toLocaleString(language),
@@ -49,6 +49,19 @@ export function receiptText(order: Order, language = "en") {
     .filter(Boolean)
     .join("\n");
 }
+export function receiptText(order: Order, language = "en") {
+  return [
+    order.storeName || "Fondeka",
+    ...receiptFields(order.storeReceiptFields).map((field) => `${field.label}: ${field.value}`),
+    receiptBody(order, language),
+  ].join("\n");
+}
 export function receiptHtml(order: Order, language = "en") {
-  return `<!doctype html><html lang="${language === "fr" ? "fr" : "en"}"><meta charset="utf-8"><title>${escapeHtml(order.reference)}</title><style>body{font:15px system-ui;max-width:640px;margin:40px auto;padding:20px;color:#172431}pre{font:inherit;white-space:pre-wrap;line-height:1.8}h1{font-size:24px}</style><h1>Fondeka</h1><pre>${escapeHtml(receiptText(order, language))}</pre></html>`;
+  const fields = receiptFields(order.storeReceiptFields)
+    .map(
+      (field) =>
+        `<div><dt>${escapeHtml(field.label)}</dt><dd>${escapeHtml(field.value)}</dd></div>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="${language === "fr" ? "fr" : "en"}"><meta charset="utf-8"><title>${escapeHtml(order.reference)}</title><style>body{font:15px system-ui;max-width:640px;margin:40px auto;padding:20px;color:#172431}pre{font:inherit;white-space:pre-wrap;line-height:1.8}h1{font-size:24px}dl{margin:0 0 24px}dl div{display:flex;gap:8px;align-items:baseline}dt{font-weight:600;flex-shrink:0}dt:after{content:':' }dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>${escapeHtml(order.storeName || "Fondeka")}</h1>${fields ? `<dl>${fields}</dl>` : ""}<pre>${escapeHtml(receiptBody(order, language))}</pre></html>`;
 }

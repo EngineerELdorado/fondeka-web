@@ -16,6 +16,8 @@ import { Modal, SubmitButton } from "./ui";
 import { MediaUpload } from "./media-upload";
 import { StoreCreateFlow } from "./store-create-flow";
 import { useWorkspace } from "./workspace-provider";
+import { StoreReceiptFields } from "./store-receipt-fields";
+import { receiptFields, receiptFieldsInput } from "@/lib/store-receipt";
 export function StoreForm(props: { store?: Store; onClose: () => void; forPos?: boolean }) {
   return props.store ? (
     <StoreEditor {...props} />
@@ -42,6 +44,7 @@ function StoreEditor({ store, onClose }: { store?: Store; onClose: () => void })
     store ? null : "/customer-api/accounts/my-account",
   );
   const [form, setForm] = useState<StoreInput>({
+    receiptFields: receiptFields(store?.receiptFields),
     name: store?.name || "",
     description: store?.description || "",
     defaultCurrency: store?.defaultCurrency || "",
@@ -83,6 +86,18 @@ function StoreEditor({ store, onClose }: { store?: Store; onClose: () => void })
       setStep((s) => s + 1);
       return;
     }
+    let receiptDetails;
+    try {
+      receiptDetails = receiptFieldsInput(form.receiptFields || []);
+    } catch {
+      setError(
+        t(
+          "Complete both the label and value for every receipt detail (up to 12).",
+          "Complétez le libellé et la valeur de chaque information du reçu (12 maximum).",
+        ),
+      );
+      return;
+    }
     lock.current = true;
     setBusy(true);
     try {
@@ -97,6 +112,7 @@ function StoreEditor({ store, onClose }: { store?: Store; onClose: () => void })
             store
               ? storeEditInput(store, current!, {
                   ...form,
+                  receiptFields: receiptDetails,
                   name: form.name.trim(),
                   description: form.description.trim(),
                 })
@@ -112,6 +128,16 @@ function StoreEditor({ store, onClose }: { store?: Store; onClose: () => void })
           ),
         },
       );
+      if (
+        JSON.stringify(receiptDetails) !== JSON.stringify(receiptFields(store?.receiptFields)) &&
+        JSON.stringify(receiptFields(saved.receiptFields)) !== JSON.stringify(receiptDetails)
+      )
+        throw new Error(
+          t(
+            "Receipt details could not be confirmed. Refresh and retry.",
+            "Les informations du reçu n’ont pas pu être confirmées. Actualisez et réessayez.",
+          ),
+        );
       let cleanupWarning = "";
       for (const url of managedVideoCleanupCandidates(
         "commerce-store-videos",
@@ -309,6 +335,12 @@ function StoreEditor({ store, onClose }: { store?: Store; onClose: () => void })
                 }}
               />
             </section>
+            <StoreReceiptFields
+              name={form.name}
+              value={form.receiptFields || []}
+              onChange={(fields) => set("receiptFields", fields)}
+              disabled={busy || uploading}
+            />
             <section className="form-section">
               <h3>{t("Contact and social links", "Contact et réseaux sociaux")}</h3>
               <label>
