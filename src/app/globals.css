@@ -4193,6 +4193,14 @@ textarea {
   align-items: center;
   gap: 12px;
 }
+.enhanced-kyc-document-step {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
 .enhanced-kyc-document-title h2 {
   font-size: var(--text-control);
   line-height: 1.45;
@@ -4233,13 +4241,15 @@ textarea {
   gap: 9px;
 }
 .enhanced-kyc-document-actions .button {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   font-size: var(--text-sm);
   min-height: 42px;
 }
 .enhanced-kyc-document-actions label.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
   cursor: pointer;
 }
@@ -4270,6 +4280,10 @@ textarea {
   flex-shrink: 0;
 }
 .enhanced-kyc-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
   justify-content: space-between;

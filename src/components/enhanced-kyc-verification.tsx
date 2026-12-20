@@ -336,6 +336,11 @@ export function EnhancedKycVerification({
     0,
   );
   const total = config.sections.reduce((sum, section) => sum + section.minRequired, 0);
+  const documentNumbers = new Map(
+    config.sections
+      .flatMap((section) => section.documents)
+      .map((document, index) => [document.key, index + 1]),
+  );
   return (
     <>
       <header className="enhanced-kyc-heading">
@@ -453,6 +458,12 @@ export function EnhancedKycVerification({
                         {file ? <CheckCircle2 size={22} /> : <FileText size={22} />}
                       </span>
                       <div>
+                        <span className="enhanced-kyc-document-step">
+                          {t(
+                            `Document ${documentNumbers.get(document.key)} of ${documentNumbers.size}`,
+                            `Document ${documentNumbers.get(document.key)} sur ${documentNumbers.size}`,
+                          )}
+                        </span>
                         <h2>{document.title}</h2>
                         <span className="muted">
                           {section.grouped
