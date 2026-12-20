@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock3,
-  FileText,
   FileUp,
   RefreshCw,
   ShieldCheck,
@@ -211,6 +211,8 @@ export function EnhancedKycVerification({
   const { t, language } = useI18n();
   const explain = useKycError();
   const [selectedCode, setSelectedCode] = useState("");
+  const [expandedDocument, setExpandedDocument] = useState<string | null>("");
+  const formId = useId();
   const [uploads, setUploads] = useState<Record<string, KycUpload>>({});
   const [latest, setLatest] = useState<KycLatest>();
   const [loading, setLoading] = useState(true);
@@ -341,6 +343,18 @@ export function EnhancedKycVerification({
       .flatMap((section) => section.documents)
       .map((document, index) => [document.key, index + 1]),
   );
+  const currentDocument =
+    expandedDocument === null
+      ? null
+      : documentNumbers.has(expandedDocument)
+        ? expandedDocument
+        : config.sections[0]?.documents[0]?.key;
+  const nextDocument = config.sections
+    .find(
+      (section) =>
+        section.documents.filter((document) => uploads[document.key]).length < section.minRequired,
+    )
+    ?.documents.find((document) => !uploads[document.key]);
   return (
     <>
       <header className="enhanced-kyc-heading">
@@ -448,124 +462,181 @@ export function EnhancedKycVerification({
                   document.sources.includes("CAMERA") &&
                   formats.some((ext) => ["jpg", "png"].includes(ext));
                 const busy = operation === document.key;
+                const expanded = currentDocument === document.key;
+                const bodyId = `${formId}-${document.key}`;
+                const requirement = section.grouped
+                  ? t("Choose from this section", "Au choix dans cette section")
+                  : document.required
+                    ? t("Required", "Requis")
+                    : t("Optional", "Facultatif");
                 return (
                   <div
                     key={document.key}
-                    className={`enhanced-kyc-document ${file ? "uploaded" : ""}`}
+                    className={`enhanced-kyc-document ${expanded ? "expanded" : ""} ${file ? "uploaded" : ""}`}
                   >
-                    <div className="enhanced-kyc-document-title">
-                      <span className="enhanced-kyc-document-icon">
-                        {file ? <CheckCircle2 size={22} /> : <FileText size={22} />}
-                      </span>
-                      <div>
+                    <h2 className="enhanced-kyc-document-title">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={bodyId}
+                        disabled={!!operation}
+                        onClick={() => setExpandedDocument(expanded ? null : document.key)}
+                      >
+                        <span className="enhanced-kyc-document-number" aria-hidden="true">
+                          {documentNumbers.get(document.key)}
+                        </span>
+                        <span className="enhanced-kyc-document-name">
+                          <span className="sr-only">
+                            {t(
+                              `Document ${documentNumbers.get(document.key)} of ${documentNumbers.size}: `,
+                              `Document ${documentNumbers.get(document.key)} sur ${documentNumbers.size} : `,
+                            )}
+                          </span>
+                          <span>{document.title}</span>
+                          {(file || !expanded) && (
+                            <small>{file ? file.fileName : requirement}</small>
+                          )}
+                        </span>
+                        {file && (
+                          <CheckCircle2
+                            className="enhanced-kyc-document-check"
+                            size={20}
+                            aria-label={t("Added", "Ajouté")}
+                          />
+                        )}
+                        <ChevronDown
+                          className="enhanced-kyc-document-chevron"
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </h2>
+                    {expanded && (
+                      <div className="enhanced-kyc-document-body" id={bodyId}>
                         <span className="enhanced-kyc-document-step">
                           {t(
                             `Document ${documentNumbers.get(document.key)} of ${documentNumbers.size}`,
                             `Document ${documentNumbers.get(document.key)} sur ${documentNumbers.size}`,
+                          )}{" "}
+                          · {requirement}
+                        </span>
+                        {document.description && <p>{document.description}</p>}
+                        <small className="muted">
+                          {formats.map((ext) => ext.toUpperCase()).join(", ")} ·{" "}
+                          {t("Up to 100 MB", "100 Mo maximum")}
+                        </small>
+                        {file && (
+                          <div className="enhanced-kyc-file">
+                            <Check size={15} />
+                            <span>{file.fileName}</span>
+                            <button
+                              type="button"
+                              className="icon-button"
+                              disabled={!!operation}
+                              aria-label={`${t("Remove", "Retirer")} · ${document.title}`}
+                              onClick={() =>
+                                setUploads((previous) =>
+                                  Object.fromEntries(
+                                    Object.entries(previous).filter(
+                                      ([key]) => key !== document.key,
+                                    ),
+                                  ),
+                                )
+                              }
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        )}
+                        <div className="enhanced-kyc-document-actions">
+                          {canChoose && formats.length > 0 && (
+                            <label className={`button secondary ${operation ? "disabled" : ""}`}>
+                              <FileUp size={16} />
+                              {file
+                                ? t("Replace file", "Remplacer le fichier")
+                                : t("Choose file", "Choisir un fichier")}
+                              <input
+                                className="sr-only"
+                                type="file"
+                                aria-label={`${file ? t("Replace", "Remplacer") : t("Upload", "Importer")} · ${document.title}`}
+                                disabled={!!operation}
+                                accept={formats
+                                  .flatMap((ext) =>
+                                    ext === "jpg" ? [".jpg", ".jpeg"] : [`.${ext}`],
+                                  )
+                                  .join(",")}
+                                onChange={(event) => {
+                                  const selected = event.target.files?.[0];
+                                  event.target.value = "";
+                                  if (selected) void upload(document, selected);
+                                }}
+                              />
+                            </label>
                           )}
-                        </span>
-                        <h2>{document.title}</h2>
-                        <span className="muted">
-                          {section.grouped
-                            ? t("Choose from this section", "Au choix dans cette section")
-                            : document.required
-                              ? t("Required", "Requis")
-                              : t("Optional", "Facultatif")}
-                        </span>
-                      </div>
-                    </div>
-                    {document.description && <p>{document.description}</p>}
-                    <small className="muted">
-                      {formats.map((ext) => ext.toUpperCase()).join(", ")} ·{" "}
-                      {t("Up to 100 MB", "100 Mo maximum")}
-                    </small>
-                    {file && (
-                      <div className="enhanced-kyc-file">
-                        <Check size={15} />
-                        <span>{file.fileName}</span>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          disabled={!!operation}
-                          aria-label={`${t("Remove", "Retirer")} · ${document.title}`}
-                          onClick={() =>
-                            setUploads((previous) =>
-                              Object.fromEntries(
-                                Object.entries(previous).filter(([key]) => key !== document.key),
-                              ),
-                            )
-                          }
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    )}
-                    <div className="enhanced-kyc-document-actions">
-                      {canChoose && formats.length > 0 && (
-                        <label className={`button secondary ${operation ? "disabled" : ""}`}>
-                          <FileUp size={16} />
-                          {file
-                            ? t("Replace file", "Remplacer le fichier")
-                            : t("Choose file", "Choisir un fichier")}
-                          <input
-                            className="sr-only"
-                            type="file"
-                            aria-label={`${file ? t("Replace", "Remplacer") : t("Upload", "Importer")} · ${document.title}`}
+                          {canCapture && (
+                            <button
+                              type="button"
+                              className="button secondary"
+                              disabled={!!operation}
+                              onClick={() => setCamera(document)}
+                            >
+                              <Camera size={16} />
+                              {t("Take photo", "Prendre une photo")}
+                            </button>
+                          )}
+                          {!canCapture && (!canChoose || !formats.length) && (
+                            <p className="muted">
+                              {t(
+                                "Use the Fondeka app to provide this document, or contact support.",
+                                "Utilisez l’application Fondeka pour fournir ce document, ou contactez l’assistance.",
+                              )}
+                            </p>
+                          )}
+                        </div>
+                        {busy && (
+                          <div className="media-upload-progress">
+                            <span role="status">
+                              {t("Uploading…", "Envoi en cours…")} {progress}%
+                            </span>
+                            <progress
+                              max={100}
+                              value={progress}
+                              aria-label={`${t("Upload progress", "Progression de l’envoi")} · ${document.title}`}
+                            />
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => abort.current?.abort()}
+                            >
+                              {t("Cancel upload", "Annuler l’envoi")}
+                            </button>
+                          </div>
+                        )}
+                        {uploadError?.key === document.key && (
+                          <p className="form-error" role="alert">
+                            {explain(uploadError.error)}
+                          </p>
+                        )}
+                        {file && nextDocument && nextDocument.key !== document.key && (
+                          <button
+                            type="button"
+                            className="text-button enhanced-kyc-next"
                             disabled={!!operation}
-                            accept={formats
-                              .flatMap((ext) => (ext === "jpg" ? [".jpg", ".jpeg"] : [`.${ext}`]))
-                              .join(",")}
-                            onChange={(event) => {
-                              const selected = event.target.files?.[0];
-                              event.target.value = "";
-                              if (selected) void upload(document, selected);
+                            onClick={() => {
+                              setExpandedDocument(nextDocument.key);
+                              requestAnimationFrame(() => {
+                                window.document
+                                  .getElementById(`${formId}-${nextDocument.key}`)
+                                  ?.previousElementSibling?.querySelector("button")
+                                  ?.focus();
+                              });
                             }}
-                          />
-                        </label>
-                      )}
-                      {canCapture && (
-                        <button
-                          type="button"
-                          className="button secondary"
-                          disabled={!!operation}
-                          onClick={() => setCamera(document)}
-                        >
-                          <Camera size={16} />
-                          {t("Take photo", "Prendre une photo")}
-                        </button>
-                      )}
-                      {!canCapture && (!canChoose || !formats.length) && (
-                        <p className="muted">
-                          {t(
-                            "Use the Fondeka app to provide this document, or contact support.",
-                            "Utilisez l’application Fondeka pour fournir ce document, ou contactez l’assistance.",
-                          )}
-                        </p>
-                      )}
-                    </div>
-                    {busy && (
-                      <div className="media-upload-progress">
-                        <span role="status">
-                          {t("Uploading…", "Envoi en cours…")} {progress}%
-                        </span>
-                        <progress
-                          max={100}
-                          value={progress}
-                          aria-label={`${t("Upload progress", "Progression de l’envoi")} · ${document.title}`}
-                        />
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => abort.current?.abort()}
-                        >
-                          {t("Cancel upload", "Annuler l’envoi")}
-                        </button>
+                          >
+                            {t("Next document", "Document suivant")}
+                            <ChevronDown size={16} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
-                    )}
-                    {uploadError?.key === document.key && (
-                      <p className="form-error" role="alert">
-                        {explain(uploadError.error)}
-                      </p>
                     )}
                   </div>
                 );
@@ -590,7 +661,7 @@ export function EnhancedKycVerification({
         <div className="form-actions enhanced-kyc-submit">
           <button
             type="button"
-            className="button secondary"
+            className="text-button"
             disabled={!!operation}
             onClick={() => {
               setRevision((value) => value + 1);
