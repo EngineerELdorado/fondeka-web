@@ -19,6 +19,7 @@ import {
 import type { Order, Store } from "@/lib/types";
 import { Modal, SubmitButton } from "./ui";
 import { usePosCommand } from "./use-pos-command";
+import { confirmedDeletion, type DeletionReceipt } from "@/lib/deletion-receipt";
 import { DiscountFields, emptyDiscount, type DiscountDraft } from "./pos-discount";
 
 export function SaleManagement({
@@ -28,7 +29,7 @@ export function SaleManagement({
 }: {
   store: Store;
   sale: Order;
-  onUpdated: (order: Order) => void;
+  onUpdated: (order: Order | DeletionReceipt) => void;
 }) {
   const { t } = useI18n();
   const [action, setAction] = useState<"payment" | "correct" | "void">();
@@ -281,7 +282,7 @@ function SaleUpdateDialog({
   sale: Order;
   store: Store;
   onClose: () => void;
-  onUpdated: (order: Order) => void;
+  onUpdated: (order: Order | DeletionReceipt) => void;
 }) {
   const { t } = useI18n();
   const suffix = { payment: "payments", correct: "corrections", void: "voids" }[action];
@@ -495,13 +496,17 @@ function SaleUpdateDialog({
           }
         }
       }
-      const order = await command.submit(body, (value) =>
-        confirmedOrder(
-          value,
-          store.id,
-          sale.reference,
-          Number(command.intent ? JSON.parse(command.intent.body).expectedVersion : sale.version),
-        ),
+      const order = await command.submit<Order | DeletionReceipt>(body, (value) =>
+        action === "void"
+          ? confirmedDeletion(value, store.id, { reference: sale.reference })
+          : confirmedOrder(
+              value,
+              store.id,
+              sale.reference,
+              Number(
+                command.intent ? JSON.parse(command.intent.body).expectedVersion : sale.version,
+              ),
+            ),
       );
       if (order) onUpdated(order);
     } catch (failure) {

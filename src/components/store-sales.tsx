@@ -232,7 +232,6 @@ export function SaleDetail({
           store={store}
           sale={sale}
           onUpdated={(value) => {
-            setUpdatedSale(value);
             invalidateQueryPaths([
               `/customer-api/commerce/stores/${store.id}/orders`,
               `/customer-api/commerce/stores/${store.id}/customers`,
@@ -242,6 +241,12 @@ export function SaleDetail({
               `/customer-api/commerce/stores/${store.id}/reports`,
               "/customer-api/commerce/orders",
             ]);
+            if ("deleted" in value && value.deleted) {
+              notify(t("Sale deleted.", "Vente supprimée."));
+              onClose();
+              return;
+            }
+            setUpdatedSale(value as Order);
             notify(t("Sale updated.", "Vente mise à jour."));
             void details.refetch();
           }}

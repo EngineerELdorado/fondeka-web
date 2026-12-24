@@ -19,6 +19,7 @@ import {
   type ExpenseAudit,
 } from "@/lib/store-expenses";
 import { usePosCommand } from "./use-pos-command";
+import { confirmedDeletion, type DeletionReceipt } from "@/lib/deletion-receipt";
 import { Modal, Loading, ErrorState, Empty, Pagination, Badge } from "./ui";
 
 const names: Record<string, [string, string]> = {
@@ -43,7 +44,6 @@ export function ExpensesPanel({ store }: { store: Store }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [category, setCategory] = useState("");
-  const [voided, setVoided] = useState(false);
   const [page, setPage] = useState(0);
   const [action, setAction] = useState<{
     kind: "create" | "correct" | "void" | "history";
@@ -54,7 +54,6 @@ export function ExpensesPanel({ store }: { store: Store }) {
   const query = new URLSearchParams({
     page: String(page),
     size: "20",
-    includeVoided: String(voided),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
     ...(category ? { category } : {}),
@@ -130,17 +129,6 @@ export function ExpensesPanel({ store }: { store: Store }) {
               </option>
             ))}
           </select>
-        </label>
-        <label className="expense-checkbox">
-          <input
-            type="checkbox"
-            checked={voided}
-            onChange={(e) => {
-              setVoided(e.target.checked);
-              setPage(0);
-            }}
-          />
-          {t("Include cancelled expenses", "Inclure les dépenses annulées")}
         </label>
         <button className="text-button" onClick={refresh}>
           {t("Refresh", "Actualiser")}
@@ -341,11 +329,13 @@ function ExpenseEditor({
               ? { expectedVersion: expense!.version, reason: reason.trim() }
               : { expense: data, expectedVersion: expense!.version, reason: reason.trim() };
       }
-      const result = await command.submit(body, (value) =>
-        confirmedExpense(value, store.id, {
-          id: expense?.id,
-          status: kind === "void" ? "VOIDED" : "RECORDED",
-        }),
+      const result = await command.submit<StoreExpense | DeletionReceipt>(body, (value) =>
+        kind === "void"
+          ? confirmedDeletion(value, store.id, { id: expense!.id })
+          : confirmedExpense(value, store.id, {
+              id: expense?.id,
+              status: "RECORDED",
+            }),
       );
       if (result) onSaved();
     } catch (failure) {
@@ -468,8 +458,8 @@ function ExpenseEditor({
               {expense?.description} · {money(expense?.amount, expense?.currency)}
               <br />
               {t(
-                "Cancellation excludes this entry from expense totals and keeps its history. It does not refund money.",
-                "L’annulation exclut cette ligne des totaux et conserve son historique. Elle ne rembourse pas d’argent.",
+                "This expense will disappear from your store and its totals. This does not refund money.",
+                "Cette dépense disparaîtra de votre boutique et des totaux. Cette action ne rembourse pas d’argent.",
               )}
             </p>
           )}
