@@ -342,20 +342,14 @@ test("mobile money country help and error catalog distinguish creation from quot
       assert.equal(description.language, language);
       assert.match(description.text, /LIVE.*SANDBOX/);
       if (example.path.endsWith("/quote")) {
-        assert.match(
-          description.text,
-          language === "fr" ? /accessibles pour tous les pays/ : /available across countries/,
-        );
+        assert.match(description.text, /CROSS_BORDER_TRANSACTION_DISABLED/);
         assert.match(
           description.text,
           language === "fr"
             ? /un devis réussi n’autorise pas/
             : /a successful quote does not grant/,
         );
-        assert.doesNotMatch(
-          description.text,
-          /403|COUNTRY_NOT_ENABLED|CROSS_BORDER_TRANSACTION_DISABLED|TRANSACTION_COUNTRY_REQUIRED/,
-        );
+        assert.doesNotMatch(description.text, /MOBILE_MONEY_COUNTRY_NOT_ENABLED/);
       } else {
         assert.match(description.text, /403 MOBILE_MONEY_COUNTRY_NOT_ENABLED/);
         assert.match(description.text, /Congo \(CD\)/);
@@ -372,7 +366,9 @@ test("mobile money country help and error catalog distinguish creation from quot
       assert.equal(
         catalog.endpoints[0].requestErrors.find((entry) => entry.errorCode === code)
           ?.simulationValue,
-        example.path.endsWith("/quote") ? undefined : code,
+        example.path.endsWith("/quote") && code === "MOBILE_MONEY_COUNTRY_NOT_ENABLED"
+          ? undefined
+          : code,
       );
   }
   const details = fields("BusinessApiError").find((field) => field.name === "details")!;

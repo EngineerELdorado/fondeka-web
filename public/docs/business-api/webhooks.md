@@ -6,6 +6,8 @@ Configure your HTTPS destination when generating credentials in the owner web po
 
 ## Events and envelope
 
+[Recharges](guides/recharges.md) emit `business_api.recharge.completed` or `business_api.recharge.failed`. Their `data` has the same fields as the purchase status response, including `service=BUSINESS_API`, `action=BUSINESS_API_RECHARGE`, the product type, the selected offer and `refunded`. Deduplicate by event ID. Read the purchase again to check for a later refund.
+
 The API emits `business_api.collection.completed`, `business_api.collection.failed`, `business_api.payout.completed` and `business_api.payout.failed`. Event data has status COMPLETED or FAILED, matching the event type. Cancellation and expiration produce failed events. Payments still ACCEPTED or PROCESSING do not generate terminal events, including payments awaiting provider reconciliation. Sandbox funding/conversions do not generate payment events.
 
 The envelope contains `id` (UUID), `type`, `createdAt`, `environment`, and `data`, the compact payment object used by submission and lookup. The [OpenAPI callback and event schemas](openapi.v1.json) define every field. Check both environments, `data.fondekaReference`, status, currency and amount before fulfilling an order. Resolve Business ownership through the trusted API-key/signing-secret configuration and your saved reference/order mapping; there is no body-level Business ID. Never select a signing secret from unverified payload values.

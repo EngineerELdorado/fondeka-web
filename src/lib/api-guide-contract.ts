@@ -116,6 +116,9 @@ export function guideOperation(spec: GuideSpec, example: GuideExample): ApiOpera
             type,
             {
               ...media,
+              examples: media.examples?.completedCollection
+                ? { completedCollection: media.examples.completedCollection }
+                : media.examples,
               schema:
                 media.schema?.oneOf?.find(
                   (schema) => schema.$ref === "#/components/schemas/BusinessApiWebhookEvent",
@@ -219,6 +222,8 @@ export function guideHeaders(
     headers[parameter.name] = String(parameter.example ?? `<${parameter.name}>`);
     if (parameter.name === "Idempotency-Key" && operation.operationId === "createBillPayment")
       headers[parameter.name] = "bill-order-1-purchase";
+    if (parameter.name === "Idempotency-Key" && operation.operationId === "createRecharge")
+      headers[parameter.name] = "$FONDEKA_RECHARGE_INTENT";
   }
   if (operation.requestBody) headers["Content-Type"] = "application/json";
   return { ...headers, ...overrides };

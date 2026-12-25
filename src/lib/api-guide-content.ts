@@ -558,6 +558,120 @@ export const apiGuideTracks: GuideTrack[] = [
     ],
   },
   billPaymentsTrack,
+  {
+    id: "recharges",
+    title: ["Airtime and data bundles", "Crédit et forfaits internet"],
+    summary: [
+      "Use your fiat wallet to recharge a mobile number. Fund your sandbox wallet to try both products first.",
+      "Rechargez un numéro de téléphone avec votre portefeuille en monnaie locale. Vous pouvez d’abord tester les deux produits avec le solde de votre portefeuille de test.",
+    ],
+    icon: "collect",
+    tone: "teal",
+    lessons: [
+      {
+        id: "discover",
+        title: ["Find offers", "Rechercher des offres"],
+        summary: [
+          "Look up a number in international format. For variable airtime, include the requested amount. This lookup never debits your wallet.",
+          "Indiquez le numéro au format international. Pour une recharge à montant libre, précisez le montant. Cette recherche ne débite pas votre portefeuille.",
+        ],
+        flow: [
+          ["Choose a product", "Choisir un produit"],
+          ["Check the operator", "Vérifier l’opérateur"],
+          ["Compare terms and total cost", "Comparer les conditions et le coût total"],
+        ],
+        example: {
+          method: "POST",
+          path: `${base}/recharges/catalog`,
+          exampleName: "bundles",
+          fields: [],
+          completeRequestFields: true,
+        },
+      },
+      {
+        id: "request",
+        title: ["Send airtime", "Envoyer du crédit"],
+        summary: [
+          "Enter the face amount in the wallet currency. If several offers match, use a catalog offer code instead. Keep the same idempotency key and body on retries.",
+          "Saisissez le montant nominal dans la devise du portefeuille. Si plusieurs offres correspondent, utilisez le code d’une offre du catalogue. Conservez la clé d’idempotence et le même contenu pour chaque nouvel essai.",
+        ],
+        flow: [
+          ["Confirm the number", "Confirmer le numéro"],
+          ["Check the wallet price", "Vérifier le prix débité"],
+          ["Save the reference", "Conserver la référence"],
+        ],
+        tips: [
+          [
+            "Set FONDEKA_RECHARGE_INTENT to a unique idempotency key for this purchase. Reuse it with the identical request if the connection drops.",
+            "Définissez FONDEKA_RECHARGE_INTENT avec une clé d’idempotence unique pour cet achat. En cas de coupure, réutilisez-la avec la même demande.",
+          ],
+        ],
+        example: {
+          method: "POST",
+          path: `${base}/recharges`,
+          exampleName: "airtime",
+          paymentKind: "BALANCE",
+          fields: [],
+          completeRequestFields: true,
+        },
+      },
+      {
+        id: "offers",
+        title: ["Buy a data bundle", "Acheter un forfait internet"],
+        summary: [
+          "Replace COPY_FROM_CATALOG with the selected offerCode for the same recipient and currency. Check the allowance and validity even if two offers have the same price.",
+          "Remplacez COPY_FROM_CATALOG par le code offerCode choisi pour ce bénéficiaire et cette devise. Vérifiez le volume et la validité, même si deux offres ont le même prix.",
+        ],
+        flow: [
+          ["Select the bundle", "Choisir le forfait"],
+          ["Cap the wallet debit", "Plafonner le débit"],
+          ["Submit once", "Envoyer une seule fois"],
+        ],
+        tips: [
+          [
+            "Set FONDEKA_RECHARGE_INTENT to a unique idempotency key for this purchase. Reuse it with the identical request if the connection drops.",
+            "Définissez FONDEKA_RECHARGE_INTENT avec une clé d’idempotence unique pour cet achat. En cas de coupure, réutilisez-la avec la même demande.",
+          ],
+        ],
+        example: {
+          method: "POST",
+          path: `${base}/recharges`,
+          exampleName: "bundle",
+          paymentKind: "BALANCE",
+          fields: [],
+          completeRequestFields: true,
+        },
+      },
+      {
+        id: "confirmation",
+        title: ["Confirm delivery", "Confirmer la livraison"],
+        summary: [
+          "HTTP 202 confirms acceptance. Wait for COMPLETED before confirming delivery. Verify signed business_api.recharge.completed or business_api.recharge.failed events and check refunded after a failure.",
+          "Le code HTTP 202 indique que la demande a été acceptée. Attendez COMPLETED pour confirmer la livraison. Vérifiez la signature des événements business_api.recharge.completed ou business_api.recharge.failed et le champ refunded en cas d’échec.",
+        ],
+        flow: [
+          ["Use fondekaReference", "Utiliser fondekaReference"],
+          ["Read the status", "Lire le statut"],
+          ["Check the refund", "Vérifier le remboursement"],
+        ],
+        example: { method: "GET", path: `${base}/recharges/{reference}`, fields: [] },
+      },
+      {
+        id: "history",
+        title: ["Review purchases", "Consulter les achats"],
+        summary: [
+          "List purchases in the key’s environment. Filter by orderReference to reconcile a customer order.",
+          "Consultez les achats dans l’environnement de la clé. Filtrez par orderReference pour retrouver une commande.",
+        ],
+        flow: [
+          ["Select the environment", "Choisir l’environnement"],
+          ["Find the order", "Trouver la commande"],
+          ["Match the debit", "Rapprocher le débit"],
+        ],
+        example: { method: "GET", path: `${base}/recharges`, fields: [] },
+      },
+    ],
+  },
   paymentQuotesTrack,
   {
     id: "concepts",
@@ -1162,6 +1276,7 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
       { kind: "guide", id: "webhooks" },
     ],
   },
+  { kind: "guide", id: "recharges" },
   {
     kind: "catalog",
     id: "payment-methods",

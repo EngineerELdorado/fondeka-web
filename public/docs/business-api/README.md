@@ -15,6 +15,7 @@ New API keys start with `fdk_live_` or `fdk_sandbox_`. Existing `fdk_biz_live_` 
 | [Mobile-money payouts](guides/mobile-money-payout.md) | Send funds to a recipient's phone |
 | [Crypto collections](guides/crypto-collection.md) | Create an invoice and receive fiat settlement |
 | [Crypto payouts](guides/crypto-payout.md) | Pay a crypto address from a fiat wallet |
+| [Airtime and data bundles](guides/recharges.md) | Send airtime or buy a specific bundle from a fiat wallet |
 | [Bill payments](guides/bill-payments.md) | Pay bills through one extensible request and compact responses |
 | [Payment quotes and price limits](payment-quotes-and-price-limits.md) | Preview destination-aware fees and reject price increases |
 | [Amounts, wallets and payment states](concepts.md) | Understand the financial effects |

@@ -8,6 +8,14 @@ The design follows the common-envelope approach in [Reloadly's Pay Bill referenc
 
 All paths below start with `/business-api/v1/businesses/{businessId}`. Authenticate with `X-API-Key`. The key selects LIVE or SANDBOX. Responses use `Cache-Control: no-store`.
 
+## Nuru electricity in Goma
+
+Use product code `NURU`. Call `POST /bill-products/NURU/account-lookup` with an `accountNumber` string of one to ten digits, including any leading zeros. Show the returned name and code and ask the payer to confirm them. Nuru credits that account directly and cannot reverse a mistaken credit.
+
+Stop if the lookup fails. After confirmation use the same account number for the normal quote and payment. No extra fields are needed. Repeat the lookup if more than ten minutes pass before payment. The amount credited in USD must be between 0.50 and 500.00 to the cent, within the current limits returned by the lookup.
+
+Reuse the same idempotency key if the HTTP response is lost. For a pending payment, check the original reference or await the webhook. Never create a replacement while reconciliation is open. Completed payments have `receipt.directCredit` and `receipt.providerReference`. The optional PDF link `receipt.receiptUrl` can appear later. There is no electricity token.
+
 ## Endpoints
 
 | Method | Path | Purpose |
@@ -74,7 +82,7 @@ Payments debit the existing `FONDEKA_BALANCE` fiat balance in `currency`.
 
 ## Additional information
 
-The server maps `additionalInfo` into the existing validated bill inputs. Common supported keys include `invoiceId`, `amountId`, `useLocalAmount`, `inputCurrencyCode`, `serviceId`, `customerId`, `subscriptionNumber`, `offerCode`, `optionCode` and `operation`. The existing paired `requestedAmount`/`requestedCurrency`, opaque `metaData` and `providerFields` inputs remain available.
+The server maps `additionalInfo` into the existing validated bill inputs. Common supported keys include `provinceId`, `invoiceId`, `amountId`, `useLocalAmount`, `inputCurrencyCode`, `serviceId`, `customerId`, `subscriptionNumber`, `offerCode`, `optionCode` and `operation`. The existing paired `requestedAmount`/`requestedCurrency`, opaque `metaData` and `providerFields` inputs remain available.
 
 Other biller-specific keys use the existing provider-fields channel. Scalars are preserved as field values; objects and arrays are encoded as stable JSON values. A new biller can therefore add inputs without another route or top-level DTO property. The selected backend/provider must support those inputs; accepting an extension envelope does not invent unsupported financial behavior. Existing field, amount and size validations still apply. `providerFields` also accepts the existing list format or an object keyed by field name.
 
@@ -211,6 +219,7 @@ Every field below is optional and appears only when relevant data is supplied by
 | `network` | string | Fixed service-network indication, such as `GOMA`, `BKV` or `KINSHASA` for SNEL city products. A response value does not let a request override the selected product's city. |
 | `meterVerified` | boolean | Explicit meter-verification result. SNEL city lookup returns `false`; successful format validation is not meter verification. |
 | `notice` | string | Relevant customer-facing instruction or delivery notice. Render as plain text. |
+| `estimatedProcessingTime` | object | Optional delivery estimate based on service hours, with relative seconds, localized notes and UTC timestamps. See [SNEL city electricity](#snel-city-electricity). |
 | `sandbox` | boolean | Synthetic lookup marker, when present. Credentials select the environment; this response field is not a request option. |
 
 Amount hints and limits do not establish fees, a free operation or a successful payment. Keep each amount with its returned currency and follow the existing direct-purchase validation/spend-cap contract. Provider configuration, credentials, internal costs and FX settings are not included in this response.
@@ -289,6 +298,8 @@ LIVE enrichment follows the configured provider and available data. SANDBOX can 
 Handle each returned field independently. Do not require `additionalInfo`, `address`, a subscription, price, expiry or limit for every lookup. Do not infer LIVE availability, current offers, future periods or financial success from a sandbox fixture. Keep existing catalogue, payment validation, idempotency, status and webhook behavior unchanged.
 
 ## SNEL city electricity
+
+SNEL city lookups can include a localized, time-aware delivery notice and optional `additionalInfo.paymentRequirements.estimatedProcessingTime`. The estimate follows service hours in the selected city's timezone: Kinshasa uses `Africa/Kinshasa`; Goma and Bukavu use `Africa/Lubumbashi`. `calculatedAt`, `expectedFrom`, `expectedBy` and optional `nextOpeningAt` are UTC instants; `minSeconds`/`maxSeconds` are remaining seconds from `calculatedAt`. `timeZone`, `timeZoneLabel` and `withinWorkingHours` provide context. Display the supplied `notes` as plain text, preserving line breaks. They start with ATTENTION, use broad delivery periods such as “tomorrow morning (before noon)” relative to the service city's date at `calculatedAt`, explain that orders remain accepted outside office hours, and end with the SNEL office reassurance. They avoid exact clock times and allow for delays; do not present structured timestamps as guaranteed deadlines. Custom closures longer than one day use “in N days”. Refresh the lookup near payment time so relative wording stays current. Missing estimates remain supported. An estimate is not a completion guarantee; never repay an accepted purchase because its estimated deadline passed.
 
 Use the city-specific product code from the catalog:
 
@@ -395,3 +406,12 @@ SANDBOX is explicitly synthetic: 5 kWh per requested fiat unit, regardless of cu
 Electricity, water and TV can launch independently. The bill product catalog lists only categories enabled for the authenticated account. A new payment for a disabled category returns HTTP 403 `FEATURE_DISABLED` before provider validation, payment creation or a wallet debit. This applies to LIVE and SANDBOX.
 
 Accepted payments remain readable and replayable with their original idempotency key and normalized request even if the category is later disabled. Status, receipts and existing TV reactivation remain available under their existing ownership and access checks. Category launch controls do not change queued execution, refunds, existing product eligibility or the separate LIVE payment launch switch.
+## REGIDESO invoice payments
+
+For REGIDESO, first call `GET /business-api/v1/businesses/{businessId}/bill-products/REGIDESO/provinces`. Display the returned local names and retain the selected numeric `id`. Send it as `additionalInfo.provinceId` on lookup, fee quote and payment. Lookup echoes `additionalInfo.provinceId` and `provinceName`. Reset the account/invoice/quote context when the province changes. Provider acronyms and UUIDs are never client inputs. Older clients that omit the ID use a configured default, if one exists.
+
+When REGIDESO has been configured and activated, LIVE account lookup can return `additionalInfo.invoices` and `additionalInfo.outstandingBalances`. Each invoice includes its printed number/date, original `amount`, `paidAmount`, remaining `balance`, native `currency`, and `status` (`UNPAID`, `PARTIALLY_PAID` or `PAID`). Only select invoices whose `payable` is true. `paymentBalance`/`paymentCurrency` identify the supported route's invoice balance; these can differ from the native invoice currency when REGIDESO supplies a conversion. Monetary fields are exact decimal strings. Totals keep currencies separate. `additionalInfo.paymentRequirements` includes the configured province, `partialPaymentAllowed`, `invoiceSelectionOrder`, `invoiceSelectionAllowed`, and `invoicePaymentCurrency`.
+
+Submit the normal customer number and amount. Optionally send `additionalInfo.invoiceId` to pay one invoice; use the opaque `invoiceId`, not its printed `invoiceNumber`. Otherwise Fondeka selects the oldest unpaid invoices covering the amount. REGIDESO quotes check the account and selected invoice using the final provider amount. Acceptance validates fresh balances again before collecting funds. Missing, paid or overpaid selections are rejected rather than silently paying another invoice. The receipt can contain `invoicePayments` with the provider reference, customer name, agency, local province, invoice dates/numbers, native invoice amounts and confirmed allocations. The Business API uses `receipt.invoicePayments` without the mobile wrapper. Ignore these optional fields when absent. Clients do not call REGIDESO or send its API key or provider province-routing configuration.
+
+REGIDESO activation and provider UAT are separate from the Fondeka API sandbox, which remains synthetic.

@@ -13,6 +13,7 @@ import {
   Check,
   Search,
   SlidersHorizontal,
+  Smartphone,
 } from "lucide-react";
 import { MobileRecord, Empty, ErrorState, Loading, Modal, Pagination } from "./ui";
 import { ApiPaymentBadge } from "./api-payment-badge";
@@ -40,6 +41,7 @@ import {
 } from "@/lib/business-api-status";
 
 function transactionIcon(action: string) {
+  if (action === "BUSINESS_API_RECHARGE") return Smartphone;
   return action === "BUSINESS_API_BILL_PAYMENT"
     ? ReceiptText
     : action === "BUSINESS_API_PAYOUT"
@@ -237,6 +239,7 @@ export function ApiTransactions({
             <option value="">{uiText("All transaction types")}</option>
             <option value="BUSINESS_API_COLLECTION">{uiText("Collections")}</option>
             <option value="BUSINESS_API_PAYOUT">{uiText("Payouts")}</option>
+            <option value="BUSINESS_API_RECHARGE">{uiText("Airtime and data bundles")}</option>
             <option value="BUSINESS_API_BILL_PAYMENT">{uiText("Bill payments")}</option>
           </select>
         </label>
@@ -623,25 +626,36 @@ export function TransactionDetail({
     };
   }, [businessId, reference, environment, pending, error, refresh]);
   const bill = tx?.action === "BUSINESS_API_BILL_PAYMENT";
-  const crypto = !bill ? tx?.cryptoDetails : undefined;
+  const recharge = tx?.action === "BUSINESS_API_RECHARGE";
+  const crypto = !bill && !recharge ? tx?.cryptoDetails : undefined;
   const context = detail.data ? apiTransactionContext(detail.data) : undefined;
-  const specificFields = bill
-    ? [
-        [uiText("Bill product"), context?.title],
-        [uiText("Product code"), detail.data?.details?.billProductCode],
-        [uiText("Bill account"), context?.account],
-        [uiText("Operation"), context?.operation ? uiText(context.operation) : undefined],
-        [
-          uiText("Refund status"),
-          typeof detail.data?.details?.refunded === "boolean"
-            ? uiText(detail.data.details.refunded ? "Refunded" : "Not refunded")
-            : undefined,
-        ],
-      ]
-    : [
-        [uiText("Payment method"), context?.title],
-        [uiText(context?.accountLabel || "Account"), context?.account],
-      ];
+  const specificFields =
+    bill || recharge
+      ? [
+          ...(recharge
+            ? [
+                [uiText("Operator"), detail.data?.details?.operator],
+                [uiText("Recipient"), context?.account],
+                [uiText("Package"), detail.data?.details?.name],
+                [uiText("Offer code"), detail.data?.details?.offerCode],
+              ]
+            : [
+                [uiText("Bill product"), context?.title],
+                [uiText("Product code"), detail.data?.details?.billProductCode],
+                [uiText("Bill account"), context?.account],
+              ]),
+          [uiText("Operation"), context?.operation ? uiText(context.operation) : undefined],
+          [
+            uiText("Refund status"),
+            typeof detail.data?.details?.refunded === "boolean"
+              ? uiText(detail.data.details.refunded ? "Refunded" : "Not refunded")
+              : undefined,
+          ],
+        ]
+      : [
+          [uiText("Payment method"), context?.title],
+          [uiText(context?.accountLabel || "Account"), context?.account],
+        ];
   return (
     <Modal
       title={

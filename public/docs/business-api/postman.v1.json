@@ -52,6 +52,10 @@
     {
       "key": "offerCode",
       "value": "SANDBOX_OFFER"
+    },
+    {
+      "key": "rechargeOfferCode",
+      "value": ""
     }
   ],
   "event": [
@@ -119,7 +123,7 @@
             "description": "Biller-specific inputs use additionalInfo\n\nAtomically accept an idempotent bill purchase, debit its gross amount and enqueue durable fulfillment. HTTP 202 is acceptance. Reuse the same Idempotency-Key and normalized payload after timeouts. Completion/failure arrives by signed business_api.bill_payment.completed/failed webhook. For Canal+ Rwanda/DRC, send the account number and additionalInfo.offerCode/optionCode selected from the catalogue, including its zero-priced no-extra-option choice. No operation, subscriptionNumber, provider IDs or separate quote step is required; the backend selects and preserves its execution flow. The confirmed receipt includes expiry and providerReference. Select SNEL_GOMA, SNEL_BUKAVU or SNEL_KINSHASA to choose the fixed electricity network; no additionalInfo is required. SNEL delivery usually takes under 30 minutes, sometimes 4 hours or until the next morning for evening purchases. Keep ACCEPTED/PROCESSING unresolved and never create a replacement purchase while waiting.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"accountNumber\": \"CUSTOMER-101\",\n  \"additionalInfo\": {\n    \"invoiceId\": \"INVOICE-1\"\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"REGIDESO\",\n  \"currency\": \"USD\"\n}",
+              "raw": "{\n  \"accountNumber\": \"CUSTOMER-101\",\n  \"additionalInfo\": {\n    \"invoiceId\": \"INVOICE-1\",\n    \"provinceId\": 7\n  },\n  \"amount\": 10,\n  \"billProductCode\": \"REGIDESO\",\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -754,7 +758,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/{{billProductCode}}/account-lookup",
-            "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountNumber\": \"METER-101\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -793,7 +797,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_RWANDA/account-lookup",
-                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"accountNumber\": \"24510215416082\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -834,7 +838,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_DRC/account-lookup",
-                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"accountNumber\": \"TV-EXAMPLE-101\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -875,7 +879,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/VIRUNGA/account-lookup",
-                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"accountNumber\": \"00001234567\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -916,7 +920,7 @@
                   }
                 ],
                 "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/SNEL_GOMA/account-lookup",
-                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"displayCurrency\": \"USD\"\n}",
@@ -940,10 +944,10 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"accountNumber\": \"099000000000\",\n  \"additionalInfo\": {\n    \"paymentRequirements\": {\n      \"currency\": \"USD\",\n      \"maxAmount\": 227.27,\n      \"meterVerified\": false,\n      \"minAmount\": 2.28,\n      \"network\": \"GOMA\",\n      \"notice\": \"Check the city and meter before paying. Do not pay again while processing.\"\n    }\n  }\n}"
+              "body": "{\n  \"accountNumber\": \"099000000000\",\n  \"additionalInfo\": {\n    \"paymentRequirements\": {\n      \"currency\": \"USD\",\n      \"estimatedProcessingTime\": {\n        \"calculatedAt\": \"2026-12-04T15:30:00Z\",\n        \"display\": \"18 h - 19 h\",\n        \"expectedBy\": \"2026-12-05T10:00:00Z\",\n        \"expectedFrom\": \"2026-12-05T09:30:00Z\",\n        \"maxSeconds\": 66600,\n        \"minSeconds\": 64800,\n        \"nextOpeningAt\": \"2026-12-05T09:00:00Z\",\n        \"notes\": \"ATTENTION: The SNEL service is not always instant. It can sometimes be slow.\\nIt’s already late and SNEL offices are closed. We can still accept your order. Your token should arrive tomorrow morning (before noon), Goma time.\\nWe work with several SNEL offices across the country to process your purchase as quickly as possible.\",\n        \"timeZone\": \"Africa/Lubumbashi\",\n        \"timeZoneLabel\": \"Goma\",\n        \"withinWorkingHours\": false\n      },\n      \"maxAmount\": 227.27,\n      \"meterVerified\": false,\n      \"minAmount\": 2.28,\n      \"network\": \"GOMA\",\n      \"notice\": \"ATTENTION: The SNEL service is not always instant. It can sometimes be slow.\\nIt’s already late and SNEL offices are closed. We can still accept your order. Your token should arrive tomorrow morning (before noon), Goma time.\\nWe work with several SNEL offices across the country to process your purchase as quickly as possible.\\nCheck the city and meter number carefully before paying. Do not pay again while processing.\"\n    }\n  }\n}"
             },
             {
-              "name": "Utility selectors when returned by the configured biller",
+              "name": "REGIDESO invoices when the service is configured",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -957,10 +961,10 @@
                   }
                 ],
                 "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/REGIDESO/account-lookup",
-                "description": "Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "description": "For NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accountNumber\": \"UTILITY-EXAMPLE-101\",\n  \"displayCurrency\": \"USD\"\n}",
+                  "raw": "{\n  \"accountNumber\": \"77051\",\n  \"displayCurrency\": \"USD\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -981,7 +985,253 @@
                   "value": "no-store"
                 }
               ],
-              "body": "{\n  \"accountNumber\": \"UTILITY-EXAMPLE-101\",\n  \"additionalInfo\": {\n    \"address\": \"Example address\",\n    \"paymentRequirements\": {\n      \"customerId\": \"EXAMPLE_CUSTOMER\",\n      \"requiresInvoice\": true,\n      \"serviceId\": \"EXAMPLE_SERVICE\"\n    }\n  },\n  \"name\": \"Example Customer\"\n}"
+              "body": "{\n  \"accountNumber\": \"77051\",\n  \"additionalInfo\": {\n    \"address\": \"Example agency\",\n    \"invoices\": [\n      {\n        \"amount\": \"1500.00\",\n        \"balance\": \"1212.26\",\n        \"currency\": \"CDF\",\n        \"date\": \"2026-01-01\",\n        \"invoiceId\": \"67345\",\n        \"invoiceNumber\": \"3810002135126\",\n        \"paidAmount\": \"287.74\",\n        \"payable\": true,\n        \"paymentBalance\": \"1212.26\",\n        \"paymentCurrency\": \"CDF\",\n        \"status\": \"PARTIALLY_PAID\"\n      },\n      {\n        \"amount\": \"1000.00\",\n        \"balance\": \"0.00\",\n        \"currency\": \"CDF\",\n        \"date\": \"2025-12-01\",\n        \"invoiceId\": \"67346\",\n        \"invoiceNumber\": \"3810002135127\",\n        \"paidAmount\": \"1000.00\",\n        \"payable\": false,\n        \"paymentBalance\": \"0.00\",\n        \"paymentCurrency\": \"CDF\",\n        \"status\": \"PAID\"\n      }\n    ],\n    \"outstandingBalances\": {\n      \"CDF\": \"1212.26\"\n    },\n    \"paymentRequirements\": {\n      \"invoicePaymentCurrency\": \"CDF\",\n      \"invoiceSelectionAllowed\": true,\n      \"invoiceSelectionOrder\": \"OLDEST_FIRST\",\n      \"partialPaymentAllowed\": true,\n      \"province\": \"EQT\",\n      \"requiresInvoice\": false\n    },\n    \"provinceId\": 7,\n    \"provinceName\": \"Équateur\"\n  },\n  \"name\": \"Example Customer\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Validate a meter or customer account — province",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/{{billProductCode}}/account-lookup",
+            "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"77051\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Canal+ offer/option selection",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_RWANDA/account-lookup",
+                "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"24510215416082\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"24510215416082\",\n  \"additionalInfo\": {\n    \"address\": \"Example address\",\n    \"paymentRequirements\": {\n      \"offerRequired\": true,\n      \"optionRequired\": true\n    },\n    \"subscriptions\": [\n      {\n        \"canBeFlashRenewed\": false,\n        \"canBeRenewed\": false,\n        \"expiresAt\": \"2027-01-07T12:22:39Z\",\n        \"name\": \"Example current package\",\n        \"offerCode\": \"EXAMPLE_CURRENT_OFFER_CODE\"\n      }\n    ]\n  },\n  \"name\": \"Example Customer\"\n}"
+            },
+            {
+              "name": "TV using a legacy subscription number",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/CANAL_PLUS_DRC/account-lookup",
+                "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"TV-EXAMPLE-101\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"TV-EXAMPLE-101\",\n  \"additionalInfo\": {\n    \"subscriptions\": [\n      {\n        \"canBeFlashRenewed\": false,\n        \"canBeRenewed\": true,\n        \"currency\": \"USD\",\n        \"expiresAt\": \"2027-01-07T12:22:39Z\",\n        \"name\": \"Example legacy package\",\n        \"offerCode\": \"EXAMPLE_OFFER\",\n        \"price\": 20,\n        \"subscriptionNumber\": \"EXAMPLE_SUBSCRIPTION\"\n      }\n    ]\n  },\n  \"name\": \"Example Customer\"\n}"
+            },
+            {
+              "name": "Minimal utility response without additionalInfo",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/VIRUNGA/account-lookup",
+                "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"00001234567\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"00001234567\"\n}"
+            },
+            {
+              "name": "SNEL Goma: format-valid, unverified meter",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/SNEL_GOMA/account-lookup",
+                "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"099000000000\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"099000000000\",\n  \"additionalInfo\": {\n    \"paymentRequirements\": {\n      \"currency\": \"USD\",\n      \"estimatedProcessingTime\": {\n        \"calculatedAt\": \"2026-12-04T15:30:00Z\",\n        \"display\": \"18 h - 19 h\",\n        \"expectedBy\": \"2026-12-05T10:00:00Z\",\n        \"expectedFrom\": \"2026-12-05T09:30:00Z\",\n        \"maxSeconds\": 66600,\n        \"minSeconds\": 64800,\n        \"nextOpeningAt\": \"2026-12-05T09:00:00Z\",\n        \"notes\": \"ATTENTION: The SNEL service is not always instant. It can sometimes be slow.\\nIt’s already late and SNEL offices are closed. We can still accept your order. Your token should arrive tomorrow morning (before noon), Goma time.\\nWe work with several SNEL offices across the country to process your purchase as quickly as possible.\",\n        \"timeZone\": \"Africa/Lubumbashi\",\n        \"timeZoneLabel\": \"Goma\",\n        \"withinWorkingHours\": false\n      },\n      \"maxAmount\": 227.27,\n      \"meterVerified\": false,\n      \"minAmount\": 2.28,\n      \"network\": \"GOMA\",\n      \"notice\": \"ATTENTION: The SNEL service is not always instant. It can sometimes be slow.\\nIt’s already late and SNEL offices are closed. We can still accept your order. Your token should arrive tomorrow morning (before noon), Goma time.\\nWe work with several SNEL offices across the country to process your purchase as quickly as possible.\\nCheck the city and meter number carefully before paying. Do not pay again while processing.\"\n    }\n  }\n}"
+            },
+            {
+              "name": "REGIDESO invoices when the service is configured",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/REGIDESO/account-lookup",
+                "description": "Lookup within a selected local province\n\nFor NURU in Goma, send a 1–10 digit accountNumber as a string and show the returned customer name before payment. If lookup fails, stop and correct the code. After confirmation use the same accountNumber in the normal quote and payment. Nuru directly credits 0.50–500.00 USD to the cent, subject to current limits. There is no token. A completed receipt contains providerReference and an optional receiptUrl. Never resend a pending payment. Read-only customer lookup, including current TV package and expiry when available. No payment is started. Canal+ Rwanda/DRC uses the account number and catalogue offer/option codes; clients do not need a provider-specific operation, contract ID or subscription number. Rwanda accepts short subscriber or 14-digit equipment numbers; DRC accepts 14-digit equipment numbers. SNEL_GOMA, SNEL_BUKAVU and SNEL_KINSHASA accept 11-13 digit meter strings but cannot verify the meter or its owner. additionalInfo.paymentRequirements contains network, meterVerified:false, a delivery notice and current LIVE minAmount/maxAmount in USD. Confirm the city and meter before paying. SANDBOX uses synthetic details without provider calls or live limits. Response additionalInfo is optional and extensible: address is a customer address, subscriptions contains current TV facts (name, offerCode, expiresAt and existing renewal flags), and paymentRequirements contains only relevant biller requirements. REGIDESO LIVE lookup can include additionalInfo.invoices and outstandingBalances, with province and partial-payment requirements. For province-based bills, GET the product provinces list and send its local numeric ID as additionalInfo.provinceId on lookup, quote and payment. Never send provider province codes or UUIDs. An optional additionalInfo.invoiceId selects one invoice when paying; omit it to let Fondeka select the oldest unpaid invoices. REGIDESO remains disabled until configured and tested. Other utilities may return no additionalInfo. Subscription/requirement fields are not guaranteed for every product or provider; missing flags or amounts are unknown, not false or zero. Read the per-product response examples. Ignore future optional fields and never copy the whole lookup response into a payment request.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accountNumber\": \"77051\",\n  \"additionalInfo\": {\n    \"provinceId\": 7\n  },\n  \"displayCurrency\": \"USD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"accountNumber\": \"77051\",\n  \"additionalInfo\": {\n    \"address\": \"Example agency\",\n    \"invoices\": [\n      {\n        \"amount\": \"1500.00\",\n        \"balance\": \"1212.26\",\n        \"currency\": \"CDF\",\n        \"date\": \"2026-01-01\",\n        \"invoiceId\": \"67345\",\n        \"invoiceNumber\": \"3810002135126\",\n        \"paidAmount\": \"287.74\",\n        \"payable\": true,\n        \"paymentBalance\": \"1212.26\",\n        \"paymentCurrency\": \"CDF\",\n        \"status\": \"PARTIALLY_PAID\"\n      },\n      {\n        \"amount\": \"1000.00\",\n        \"balance\": \"0.00\",\n        \"currency\": \"CDF\",\n        \"date\": \"2025-12-01\",\n        \"invoiceId\": \"67346\",\n        \"invoiceNumber\": \"3810002135127\",\n        \"paidAmount\": \"1000.00\",\n        \"payable\": false,\n        \"paymentBalance\": \"0.00\",\n        \"paymentCurrency\": \"CDF\",\n        \"status\": \"PAID\"\n      }\n    ],\n    \"outstandingBalances\": {\n      \"CDF\": \"1212.26\"\n    },\n    \"paymentRequirements\": {\n      \"invoicePaymentCurrency\": \"CDF\",\n      \"invoiceSelectionAllowed\": true,\n      \"invoiceSelectionOrder\": \"OLDEST_FIRST\",\n      \"partialPaymentAllowed\": true,\n      \"province\": \"EQT\",\n      \"requiresInvoice\": false\n    },\n    \"provinceId\": 7,\n    \"provinceName\": \"Équateur\"\n  },\n  \"name\": \"Example Customer\"\n}"
             }
           ]
         },
@@ -1101,6 +1351,254 @@
               }
             }
           ]
+        },
+        {
+          "name": "List available local provinces for a bill payment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/bill-products/{{billProductCode}}/provinces",
+            "description": "Returns active, mapped Fondeka province IDs and display names. Empty for products without province selection. Send the selected ID as additionalInfo.provinceId on lookup, quote and payment. The backend owns provider routing; do not send provider codes or UUIDs.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Airtime and data bundles",
+      "item": [
+        {
+          "name": "Discover airtime denominations and data bundles — airtime",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges/catalog",
+            "description": "Send a recipient in E.164 format, the recipient country and wallet currency. AIRTIME accepts an optional amount. Choose an offerCode when several networks are possible. Catalog reads never reserve money. SANDBOX uses simulated products.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5,\n  \"countryCode\": \"CD\",\n  \"currency\": \"USD\",\n  \"phoneNumber\": \"+243970000000\",\n  \"type\": \"AIRTIME\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Discover airtime denominations and data bundles — bundles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges/catalog",
+            "description": "Send a recipient in E.164 format, the recipient country and wallet currency. AIRTIME accepts an optional amount. Choose an offerCode when several networks are possible. Catalog reads never reserve money. SANDBOX uses simulated products.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countryCode\": \"CD\",\n  \"currency\": \"USD\",\n  \"phoneNumber\": \"+243970000000\",\n  \"type\": \"DATA_BUNDLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }",
+                  "pm.collectionVariables.set(\"rechargeOfferCode\",pm.response.code===200 ? pm.response.json().offers.find(o=>o.dataUnit===\"GB\" && o.dataAmount===5 && o.validityDays===30)?.offerCode || \"\" : \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Purchase airtime or a data bundle from the fiat wallet — airtime",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createRecharge:airtime"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges",
+            "description": "Submit an amount for unambiguous airtime or select an offerCode from the catalog for either product. HTTP 202 means accepted. Reuse the same Idempotency-Key and body on retries. Poll the reference or wait for signed business_api.recharge.completed or business_api.recharge.failed events.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5,\n  \"countryCode\": \"CD\",\n  \"currency\": \"USD\",\n  \"phoneNumber\": \"+243970000000\",\n  \"type\": \"AIRTIME\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Purchase airtime or a data bundle from the fiat wallet — bundle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{intent}}:createRecharge:bundle"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges",
+            "description": "Replace offerCode with the catalog selection\n\nSubmit an amount for unambiguous airtime or select an offerCode from the catalog for either product. HTTP 202 means accepted. Reuse the same Idempotency-Key and body on retries. Poll the reference or wait for signed business_api.recharge.completed or business_api.recharge.failed events.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countryCode\": \"CD\",\n  \"currency\": \"USD\",\n  \"maxGrossAmount\": 5.3,\n  \"offerCode\": \"{{rechargeOfferCode}}\",\n  \"phoneNumber\": \"+243970000000\",\n  \"type\": \"DATA_BUNDLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get recharge status and the purchased offer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges/{{reference}}",
+            "description": "Only COMPLETED confirms delivery. Check refunded separately after failure. Keep the original reference while a result is unresolved.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List airtime and bundle purchases in this environment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/recharges",
+            "description": "List airtime and bundle purchases in this environment. Uses the authenticated Business and credential environment; responses are not cached.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP response includes support request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "if (pm.response.code === 202) { const body=pm.response.json(); if (body.fondekaReference) pm.collectionVariables.set(\"reference\",body.fondekaReference); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1122,7 +1620,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections/quote",
-            "description": "Fiat-priced USDT on TRON\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. International-payment restrictions and action exceptions apply in LIVE and SANDBOX. A blocked foreign Mobile Money method returns 403 CROSS_BORDER_TRANSACTION_DISABLED; missing country evidence returns TRANSACTION_COUNTRY_REQUIRED. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -1161,7 +1659,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/collections/quote",
-            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current collection pricing using the same destination, route, fees and gross-based tier rules as payment acceptance. Creates no payment, wallet, provider invoice, reservation or idempotency intent. No Idempotency-Key is required. International-payment restrictions and action exceptions apply in LIVE and SANDBOX. A blocked foreign Mobile Money method returns 403 CROSS_BORDER_TRANSACTION_DISABLED; missing country evidence returns TRANSACTION_COUNTRY_REQUIRED. The LIVE launch switch does not block pricing. Copy fee/grossAmount into maxFee/maxGrossAmount on payment creation to reject a later price increase.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",
@@ -1200,7 +1698,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts/quote",
-            "description": "Fiat-priced USDT on TRON\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "Fiat-priced USDT on TRON\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. International-payment restrictions and action exceptions apply in LIVE and SANDBOX. A blocked foreign Mobile Money method returns 403 CROSS_BORDER_TRANSACTION_DISABLED; missing country evidence returns TRANSACTION_COUNTRY_REQUIRED. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"networkName\": \"TRC20\",\n  \"orderReference\": \"crypto-order-0001\",\n  \"paymentMethodName\": \"USDT\"\n}",
@@ -1239,7 +1737,7 @@
               }
             ],
             "url": "{{baseUrl}}/business-api/v1/businesses/{{businessId}}/payouts/quote",
-            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
+            "description": "USD-priced mobile money (route availability applies)\n\nCalculate current payout pricing for this exact recipient, including same-source eligibility and the winning fallback provider. Does not require a funded wallet, reserve funds or submit a payout. Pricing and availability are rechecked at acceptance. International-payment restrictions and action exceptions apply in LIVE and SANDBOX. A blocked foreign Mobile Money method returns 403 CROSS_BORDER_TRANSACTION_DISABLED; missing country evidence returns TRANSACTION_COUNTRY_REQUIRED. Copy fee/grossAmount into maxFee/maxGrossAmount to prevent a new payment accepting a higher price; expired or changed quotes are not reservations.\n\nOn HTTP 429 or retryable 503, read Retry-After from the response and wait at least that many seconds before retrying. If absent, use details.retryAfterSeconds or exponential backoff with jitter. Keep payment Idempotency-Key and payload unchanged; cap retry attempts. Retry-After is an optional response header added in contract 1.7.0, not a request header.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"accountRef\": \"+243970000000\",\n  \"amount\": 10,\n  \"currency\": \"USD\",\n  \"feeApplicationMode\": \"EXCLUSIVE\",\n  \"orderReference\": \"order-0001\",\n  \"paymentMethodName\": \"MPESA_DRC\"\n}",

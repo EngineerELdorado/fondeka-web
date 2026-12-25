@@ -5,10 +5,21 @@ export function portalBusinessApiMarkdown(file: string, source: string): string 
   if (file === "guides/bill-payments.md")
     // Product activation is an administrator task, not a merchant integration step.
     source = source
+      .replace(
+        "See [the REGIDESO receipt fields](../../client-regideso-receipt.md); the Business API",
+        "The Business API",
+      )
+      .replace(" See the [integration and setup guide](../../regideso-integration.md).", "")
       .replace(/^### Administrator activation\r?\n[\s\S]*?(?=^## |(?![\s\S]))/gm, "")
       .replace(/^Administrator rollout requires[^\r\n]*(?:\r?\n){0,2}/gm, "");
   if (file === "changelog.md")
     source = source
+      .replace(
+        " See [admin destination controls](../admin-cross-border-actions.md#destination-country-exceptions).",
+        "",
+      )
+      .replace(" and [admin configuration](../admin-snel-processing-times.md)", "")
+      .replace(" and [admin integration](../admin-cross-border-actions.md#fee-previews)", "")
       .replace(" The Rwanda API opt-in is now discoverable in admin alongside DRC.", "")
       .replace(
         " Enable each product's Business API opt-in flag and normal availability/readiness controls.",

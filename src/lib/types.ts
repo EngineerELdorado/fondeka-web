@@ -205,6 +205,12 @@ export interface ApiKey {
 }
 export type BusinessApiPaymentStatus = "ACCEPTED" | "PROCESSING" | "COMPLETED" | "FAILED";
 export interface ApiTransactionDetails {
+  type?: string | null;
+  countryCode?: string | null;
+  phoneNumber?: string | null;
+  operator?: string | null;
+  name?: string | null;
+  offerCode?: string | null;
   paymentMethodName?: string | null;
   paymentMethodDisplayName?: string | null;
   accountRef?: string | null;
@@ -246,6 +252,7 @@ export interface ApiTransaction {
       | "BUSINESS_API_COLLECTION"
       | "BUSINESS_API_PAYOUT"
       | "BUSINESS_API_BILL_PAYMENT"
+      | "BUSINESS_API_RECHARGE"
       | (string & {});
     orderReference?: string | null;
     fondekaReference: string;

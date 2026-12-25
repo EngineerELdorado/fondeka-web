@@ -324,7 +324,7 @@ export function businessDestination(value: string): string | undefined {
   if (/^\/developers(?:\/(?:wallets|transactions|guides))?$/.test(url.pathname))
     copy(
       "doc",
-      /^(overview|quickstart|mobile-money-collection|mobile-money-payout|crypto-collection|crypto-payout|bill-payments|payment-quotes|concepts|webhooks|testing|go-live|changelog)$/,
+      /^(overview|quickstart|mobile-money-collection|mobile-money-payout|crypto-collection|crypto-payout|bill-payments|recharges|payment-quotes|concepts|webhooks|testing|go-live|changelog)$/,
     );
   if ((url.pathname === "/developers/guides" || url.pathname === "/developers") && query.has("doc"))
     copy(
@@ -337,7 +337,10 @@ export function businessDestination(value: string): string | undefined {
     copy("guide", /^1$/);
     copy("environment", /^(LIVE|SANDBOX)$/);
     copy("apiReference", /^[A-Za-z0-9_-]{1,128}$/);
-    copy("api_action", /^(BUSINESS_API_COLLECTION|BUSINESS_API_PAYOUT|BUSINESS_API_BILL_PAYMENT)$/);
+    copy(
+      "api_action",
+      /^(BUSINESS_API_COLLECTION|BUSINESS_API_PAYOUT|BUSINESS_API_BILL_PAYMENT|BUSINESS_API_RECHARGE)$/,
+    );
     copy("api_status", /^[A-Z_]{1,64}$/);
     copy("api_currency", /^[A-Za-z]{3}$/);
     for (const key of ["api_reference", "api_orderReference", "api_clientReference"])

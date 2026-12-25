@@ -261,7 +261,7 @@ export function ApiGuideErrors({
                 </h5>
                 <small>
                   <code>
-                    GET /{kind === "BALANCE" ? "bill-payments" : "transactions"}
+                    GET /{kind === "BALANCE" ? endpoint.path.split("/").at(-1) : "transactions"}
                     /&#123;reference&#125;
                   </code>
                 </small>
@@ -323,12 +323,12 @@ export function ApiGuideErrors({
               {kind === "BALANCE"
                 ? active.resultingStatus === "PROCESSING"
                   ? t(
-                      "The virtual bill debit remains held. No terminal webhook or automatic refund is produced by PENDING. Keep the original reference and retry intent.",
-                      "Le débit virtuel de facture reste retenu. PENDING ne produit ni webhook final ni remboursement automatique. Conservez la référence et l’intention d’origine.",
+                      "The virtual wallet debit remains held. No terminal webhook or automatic refund is produced by PENDING. Keep the original reference and retry intent.",
+                      "Le débit du portefeuille virtuel reste en attente. PENDING ne produit ni webhook final ni remboursement automatique. Conservez la référence et l’intention d’origine.",
                     )
                   : t(
-                      "A failed bill is not proof of refund. Inspect refunded on the bill-specific lookup and receipt; a refund never counts as successful delivery.",
-                      "Une facture échouée ne prouve pas le remboursement. Vérifiez refunded dans la consultation et le reçu ; un remboursement n’est jamais une livraison réussie.",
+                      "Check refunded on the purchase after a failure. Only COMPLETED confirms delivery.",
+                      "Vérifiez le champ refunded de l’achat après un échec. Seul le statut COMPLETED confirme la livraison.",
                     )
                 : endpoint.path.endsWith("/payouts")
                   ? active.resultingStatus === "PROCESSING"

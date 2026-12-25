@@ -44,6 +44,15 @@ test('HTTP receiver persists before acknowledgment, deduplicates after restart, 
   assert.equal((await fetch(broken,{method:'POST',headers,body:raw})).status,500);
 });
 
+test('signed airtime and bundle outcomes use the recharge event type',()=>{
+  for(const status of ['COMPLETED','FAILED']) {
+    const recharge={...event,type:`business_api.recharge.${status.toLowerCase()}`,data:{...event.data,action:'BUSINESS_API_RECHARGE',status,type:'DATA_BUNDLE'}};
+    const bytes=Buffer.from(JSON.stringify(recharge));
+    const signature='v1='+createHmac('sha256',secret).update(timestamp+'.').update(bytes).digest('hex');
+    assert.deepEqual(verify({...args,raw:bytes,signature}),recharge);
+  }
+});
+
 test('bill payment events retain signature, action and environment validation',()=>{
   for(const status of ['COMPLETED','FAILED']) {
     const bill={...event,type:`business_api.bill_payment.${status.toLowerCase()}`,data:{...event.data,action:'BUSINESS_API_BILL_PAYMENT',status,billProductCode:"SOCODEE",accountNumber:'METER-101',refunded:status==='FAILED',receipt:{tokens:['SANDBOX-TEST-TOKEN-DO-NOT-USE']}}};

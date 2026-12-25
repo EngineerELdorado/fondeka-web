@@ -4,6 +4,7 @@ export const apiTransactionActions = [
   "BUSINESS_API_COLLECTION",
   "BUSINESS_API_PAYOUT",
   "BUSINESS_API_BILL_PAYMENT",
+  "BUSINESS_API_RECHARGE",
 ] as const;
 
 export function apiTransactionKind(action: string) {
@@ -12,6 +13,8 @@ export function apiTransactionKind(action: string) {
       return "Collection";
     case "BUSINESS_API_PAYOUT":
       return "Payout";
+    case "BUSINESS_API_RECHARGE":
+      return "Recharge";
     case "BUSINESS_API_BILL_PAYMENT":
       return "Bill payment";
     default:
@@ -30,6 +33,20 @@ function scalar(value: unknown): string | undefined {
 export function apiTransactionContext(row: ApiTransaction) {
   const details = row.details;
   const tx = row.transaction;
+  if (tx.action === "BUSINESS_API_RECHARGE") {
+    return {
+      title:
+        [text(details?.operator), text(details?.name)].filter(Boolean).join(" · ") || undefined,
+      accountLabel: "Recipient",
+      account: text(details?.phoneNumber),
+      operation:
+        details?.type === "AIRTIME"
+          ? "Airtime"
+          : details?.type === "DATA_BUNDLE"
+            ? "Data bundle"
+            : undefined,
+    };
+  }
   if (tx.action === "BUSINESS_API_BILL_PAYMENT") {
     const category = (
       { ELECTRICITY: "Electricity", WATER: "Water", TV: "Pay TV" } as Record<string, string>

@@ -33,6 +33,12 @@ export const businessApiTopics = [
     fr: "Paiements de factures",
   },
   {
+    id: "recharges",
+    file: "guides/recharges.md",
+    en: "Airtime and data bundles",
+    fr: "Crédit et forfaits internet",
+  },
+  {
     id: "payment-quotes",
     file: "payment-quotes-and-price-limits.md",
     en: "Quotes and price limits",

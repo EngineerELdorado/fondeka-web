@@ -45,6 +45,8 @@ All money fields are in `currency`. `amount` is net, `fee` is consolidated and `
 
 Quotes use payment acceptance's actual route selection, including recipient/source-funding restrictions, fallback providers, account overrides, amount tiers, fee floors and currency conversion. They validate current method/network/policy availability. They create no payment reference, provider invoice, API intent, wallet or wallet entry, and reserve no funds. A funded wallet is not required merely to price a payout.
 
+LIVE and SANDBOX Mobile Money quotes also enforce the owner's international-payment policy for the requested action. A foreign payment method returns HTTP 403 `CROSS_BORDER_TRANSACTION_DISABLED` when that action is domestic-only; missing country evidence returns `TRANSACTION_COUNTRY_REQUIRED`. Explicit action exceptions still apply. The separate API enabled-country list remains acceptance-only, and payment-method discovery stays available. Messages explain the compliance reason and relevant countries without including an action name.
+
 `calculatedAt` is a calculation timestamp. It is not an expiry or a promise to hold that price, FX rate or provider. `binding` is always false. Acceptance recalculates against current policy; use price limits to enforce the price you accept. Quotes remain available when the admin pauses new LIVE payments; that switch still blocks new LIVE payment acceptance.
 
 ## Protect acceptance against a price increase

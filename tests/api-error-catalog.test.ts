@@ -38,7 +38,7 @@ const payout = errorCatalogEndpoint(
 )!;
 
 test("catalog parsing validates environment, header, error stages and distinct operation identities", () => {
-  assert.equal(catalog.endpoints.length, 25);
+  assert.equal(catalog.endpoints.length, 30);
   assert.throws(() => parseApiErrorCatalog(response, "LIVE"));
   for (const bad of [
     null,
@@ -325,6 +325,22 @@ test("every current catalog description and testing instruction has French copy"
   }
 });
 
+test("recharge simulations apply only to wallet purchases in sandbox", () => {
+  const purchase = errorCatalogEndpoint(
+    catalog,
+    "POST",
+    "/business-api/v1/businesses/{businessId}/recharges",
+  )!;
+  const choice = { stage: "processing" as const, errorCode: "PENDING" };
+  assert.deepEqual(simulationHeaders(catalog, purchase, choice, "BALANCE"), {
+    "X-Simulate-Error-Code": "PENDING",
+  });
+  assert.deepEqual(simulationHeaders(catalog, purchase, choice, "CRYPTO"), {});
+  assert.deepEqual(
+    simulationHeaders({ ...catalog, environment: "LIVE" }, purchase, choice, "BALANCE"),
+    {},
+  );
+});
 test("bill simulations use BALANCE only and retain the sandbox PENDING debit scenario", () => {
   const bill = errorCatalogEndpoint(
     catalog,

@@ -898,6 +898,8 @@ function EndpointContent({
     "transactions/{reference}",
     "bill-payments",
     "bill-payments/{reference}",
+    "recharges",
+    "recharges/{reference}",
   ].some((end) => example.path.endsWith(`/${end}`));
   const scopeLabels: Record<Scope, string> = {
     body: t("Body", "Corps"),

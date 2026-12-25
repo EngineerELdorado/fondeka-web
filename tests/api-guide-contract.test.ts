@@ -98,6 +98,7 @@ test("guide payloads and explanations use the payment reference and omit interna
 test("visual guides cover current menu endpoints without recommending deprecated routes", () => {
   // These bill operations remain in the full reference without separate menu lessons.
   const referenceOnlyOperations = new Set([
+    "get /business-api/v1/businesses/{businessId}/bill-products/{billProductCode}/provinces",
     "get /business-api/v1/businesses/{businessId}/bill-payments",
     "post /business-api/v1/businesses/{businessId}/bill-payments/{reference}/actions",
   ]);
@@ -162,6 +163,17 @@ test("visual guides cover current menu endpoints without recommending deprecated
         assert.ok(businessApiFiles.includes(resource.file));
 });
 
+test("recharges use the catalog, a distinct purchase intent and a reference lookup", () => {
+  const lessons = guideTrack("recharges").lessons;
+  for (const { example } of lessons) {
+    const operation = guideOperation(spec, example!);
+    const curl = contractCurl(spec, example!, undefined);
+    assert.equal(curl.includes("Idempotency-Key:"), operation.operationId === "createRecharge");
+    if (operation.operationId === "createRecharge") assert.match(curl, /FONDEKA_RECHARGE_INTENT/);
+    if (operation.operationId === "getRecharge")
+      assert.match(curl, /recharges\/\$FONDEKA_REFERENCE/);
+  }
+});
 test("bill cURL paths use discovered product and offer variables and require idempotency only for purchase", () => {
   const track = guideTrack("bill-payments");
   for (const example of track.lessons.flatMap(

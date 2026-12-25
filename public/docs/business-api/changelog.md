@@ -1,5 +1,21 @@
 # Contract changelog
 
+## 1.10.0 — Airtime and data bundles
+
+Adds [recharge discovery, purchases, status and history](guides/recharges.md) with signed completion and failure events. Both products use the existing Business API credentials, wallet and retry conventions.
+
+## Unreleased — International destination exceptions
+
+Admin can permit particular receiving countries while unrestricted international payments remain disabled, with account overrides per destination. Mobile Money payouts use the payment method's country; collections use the receiving Fondeka account's country. LIVE/SANDBOX quote and acceptance/provider-dispatch checks share the same current policy. Existing action allowances, API rollout-country permissions, idempotency and payment request/response formats remain unchanged. No migration is required.
+
+## Unreleased — SNEL service-hour delivery estimates
+
+Configured SNEL city lookups can return optional `additionalInfo.paymentRequirements.estimatedProcessingTime` and a localized delivery notice calculated from the city timezone and weekly hours. Structured estimates include UTC delivery timestamps and relative seconds; older clients may ignore them. Payment requests, compact price quotes and fulfillment remain unchanged. See [bill payments](guides/bill-payments.md). Migration `20270169` preserves existing processing ranges and fallback notes while adding the city calendars.
+
+## Unreleased — International-payment checks during pricing
+
+LIVE and SANDBOX collection/payout quotes now enforce the owning account/action's international-payment policy, returning `CROSS_BORDER_TRANSACTION_DISABLED` or `TRANSACTION_COUNTRY_REQUIRED` before pricing. Explicit action exceptions remain supported. The separate Mobile Money API rollout-country list and LIVE launch switch remain acceptance-only. Discovery, existing payment payloads, idempotent replays and accepted-payment handling retain their contracts. English/French international-payment errors now explain the regulatory reason and relevant countries without naming the action. See [quote policy](payment-quotes-and-price-limits.md).
+
 ## Unreleased — Bill-account lookup documentation
 
 The OpenAPI account-lookup response now describes the optional `additionalInfo.address`, `subscriptions` and `paymentRequirements` groups and their known fields, while keeping future extensions allowed. Illustrative response profiles cover Canal+ selection, legacy TV renewal, SNEL city meters, utility selectors and minimal lookups. The generated Postman collection includes the same saved responses and matching example requests. Missing fields remain supported; no endpoint, response payload, payment behavior, authentication rule or migration changes. See [Customer lookup](guides/bill-payments.md#customer-lookup).

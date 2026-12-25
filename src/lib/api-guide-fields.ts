@@ -410,7 +410,220 @@ const orderReferenceDefinition = [
   "Votre propre référence de commande ou de transaction. Elle vous permet de retrouver ce paiement dans votre système. Fondeka la renvoie dans les réponses et les webhooks ; elle est distincte de la clé Idempotency-Key.",
 ] as const;
 
+type FieldNotes = Record<string, readonly [string, string]>;
+const recharge: FieldNotes = {
+  type: ["Choose AIRTIME or DATA_BUNDLE.", "Choisissez AIRTIME ou DATA_BUNDLE."],
+  countryCode: ["Two-letter recipient country code.", "Code pays à deux lettres du bénéficiaire."],
+  currency: ["Currency of the fiat wallet to debit.", "Devise du portefeuille à débiter."],
+  phoneNumber: [
+    "Mobile number in E.164 format, including +.",
+    "Numéro mobile au format E.164 avec le signe +.",
+  ],
+  amount: [
+    "Face amount in wallet currency for airtime only. Omit when selecting an offer.",
+    "Montant nominal du crédit dans la devise du portefeuille. Omettez ce champ si vous sélectionnez une offre.",
+  ],
+  offerCode: [
+    "Copy the exact catalog code for this recipient. Required for bundles. Omit amount when using a code.",
+    "Copiez le code exact du catalogue pour ce numéro. Obligatoire pour les forfaits. Omettez amount si vous utilisez un code.",
+  ],
+  environment: ["Environment selected by the API key.", "Environnement déterminé par la clé API."],
+  orderReference: orderReferenceDefinition,
+  ...priceCapFields,
+};
+const rechargePrice: FieldNotes = {
+  amount: ["Wallet principal after discount, before fees.", "Montant après remise et avant frais."],
+  currency: recharge.currency,
+  fee: ["Fee charged in the wallet currency.", "Frais prélevés dans la devise du portefeuille."],
+  grossAmount: ["Total debit including fees.", "Débit total, frais inclus."],
+};
+
+const invoiceFields: FieldNotes = {
+  invoices: ["Invoices returned for the customer.", "Factures retournées pour le client."],
+  amount: ["Amount in the stated currency.", "Montant dans la devise indiquée."],
+  currency: ["Currency of this amount.", "Devise de ce montant."],
+  balance: ["Outstanding invoice balance.", "Solde de facture à payer."],
+  convertedBalance: [
+    "Balance expressed in the payment currency.",
+    "Solde dans la devise de paiement.",
+  ],
+  rate: ["Exchange rate used for this balance.", "Taux de change appliqué à ce solde."],
+  date: ["Invoice issue date.", "Date d’émission de la facture."],
+  invoiceId: [
+    "Opaque identifier for invoice selection.",
+    "Identifiant opaque de la facture à sélectionner.",
+  ],
+  invoiceNumber: [
+    "Invoice number printed for the customer.",
+    "Numéro de facture affiché pour le client.",
+  ],
+  paidAmount: ["Amount already paid.", "Montant déjà payé."],
+  payable: ["Whether payment is currently possible.", "Indique si le paiement est possible."],
+  paymentBalance: ["Amount due in payment currency.", "Solde dû dans la devise de paiement."],
+  paymentCurrency: ["Accepted payment currency.", "Devise de paiement acceptée."],
+  status: ["Current invoice status.", "Statut actuel de la facture."],
+  unavailableReason: ["Why payment is unavailable.", "Motif d’indisponibilité du paiement."],
+  outstandingBalances: ["Outstanding balances by currency.", "Soldes impayés par devise."],
+  estimatedProcessingTime: ["Estimated processing window.", "Délai de traitement estimé."],
+  invoicePaymentCurrency: ["Currency used to pay invoices.", "Devise de règlement des factures."],
+  invoiceSelectionAllowed: [
+    "Whether a specific invoice can be chosen.",
+    "Indique si une facture peut être choisie.",
+  ],
+  invoiceSelectionOrder: ["Order used to allocate payments.", "Ordre d’affectation des paiements."],
+  partialPaymentAllowed: [
+    "Whether partial payment is accepted.",
+    "Indique si le paiement partiel est accepté.",
+  ],
+  province: ["Province associated with this bill.", "Province associée à la facture."],
+  provinceId: [
+    "Province identifier returned by the catalog.",
+    "Identifiant de province du catalogue.",
+  ],
+  provinceName: ["Name of the selected province.", "Nom de la province sélectionnée."],
+  invoicePayments: ["Confirmed allocations by invoice.", "Affectations confirmées par facture."],
+  agency: ["Agency serving the account.", "Agence du titulaire du compte."],
+  customerName: [
+    "Customer name as recorded by the biller.",
+    "Nom du client enregistré chez le fournisseur.",
+  ],
+  customerReference: ["Biller’s customer reference.", "Référence client du fournisseur."],
+  paidAt: ["Payment timestamp.", "Date du règlement."],
+  paidInvoices: ["Invoices covered by the payment.", "Factures couvertes par le règlement."],
+  phoneNumber: ["Phone number on the receipt.", "Téléphone figurant sur le reçu."],
+  providerReference: ["Biller’s receipt reference.", "Référence de reçu du fournisseur."],
+  remainingDebt: ["Outstanding debt after payment.", "Dette restante après paiement."],
+  remainingDebtCurrency: ["Currency of the remaining debt.", "Devise du solde restant."],
+  simulated: ["Whether the receipt is simulated.", "Indique si le reçu est simulé."],
+  unpaidInvoiceCount: ["Number of invoices still unpaid.", "Nombre de factures impayées."],
+  balanceBeforePayment: ["Balance before this payment.", "Solde avant le règlement."],
+  invoiceAmount: ["Original invoice amount.", "Montant initial de la facture."],
+  invoiceCurrency: ["Currency of the invoice.", "Devise de la facture."],
+  invoiceDate: ["Date of the invoice.", "Date de la facture."],
+  previouslyPaidAmount: [
+    "Prior payments for this invoice.",
+    "Paiements antérieurs de cette facture.",
+  ],
+};
+
 const fieldDefinitions: Record<string, Record<string, readonly [string, string]>> = {
+  InvoicePaymentReceipt: invoiceFields,
+  InvoicePaymentAllocation: invoiceFields,
+  ProvinceResource: { id: invoiceFields.provinceId, name: invoiceFields.provinceName },
+  EstimatedProcessingTimeResource: {
+    calculatedAt: ["Time of the estimate.", "Date du calcul de l’estimation."],
+    display: ["Localized delivery estimate.", "Délai de livraison traduit."],
+    expectedBy: ["Latest estimated delivery time.", "Fin de la plage de livraison estimée."],
+    expectedFrom: ["Earliest estimated delivery time.", "Début de la plage de livraison estimée."],
+    maxSeconds: ["Maximum estimated wait in seconds.", "Délai maximal estimé en secondes."],
+    minSeconds: ["Minimum estimated wait in seconds.", "Délai minimal estimé en secondes."],
+    nextOpeningAt: ["Next opening time.", "Prochaine heure d’ouverture."],
+    notes: ["Additional delivery information.", "Précisions sur la livraison."],
+    timeZone: ["Time zone used for the calculation.", "Fuseau horaire utilisé pour le calcul."],
+    timeZoneLabel: ["Local time zone label.", "Nom du fuseau horaire local."],
+    withinWorkingHours: [
+      "Whether the service is currently open.",
+      "Indique si le service est ouvert.",
+    ],
+  },
+  RechargeLookup: recharge,
+  RechargeRequest: recharge,
+  RechargeCatalog: {
+    ...recharge,
+    offers: [
+      "Available offers with prices for this recipient.",
+      "Offres et tarifs disponibles pour ce numéro.",
+    ],
+    status: [
+      "For REQUIRES_OPERATOR_SELECTION confirm the operator. Stop on NOT_AVAILABLE.",
+      "Si le statut est REQUIRES_OPERATOR_SELECTION, confirmez l’opérateur. Arrêtez en cas de NOT_AVAILABLE.",
+    ],
+  },
+  RechargeOffer: {
+    ...rechargePrice,
+    offerCode: recharge.offerCode,
+    operator: ["Recipient’s mobile operator.", "Opérateur mobile du bénéficiaire."],
+    name: ["Display name of the offer.", "Nom commercial de l’offre."],
+    terms: [
+      "Operator conditions and usage restrictions.",
+      "Conditions et restrictions d’utilisation de l’opérateur.",
+    ],
+    dataAmount: [
+      "Data allowance, expressed in dataUnit.",
+      "Volume de données exprimé en dataUnit.",
+    ],
+    dataUnit: ["Unit of the data allowance.", "Unité du volume de données."],
+    unlimitedData: [
+      "Whether the offer includes unlimited data.",
+      "Indique si les données sont illimitées.",
+    ],
+    validityDays: [
+      "Number of days the offer remains valid.",
+      "Durée de validité de l’offre en jours.",
+    ],
+    voiceMinutes: ["Included calling minutes.", "Minutes d’appel incluses."],
+    smsCount: ["Included text messages.", "Nombre de SMS inclus."],
+    destinationAmount: [
+      "Expected value for the recipient in destinationCurrency.",
+      "Valeur prévue pour le bénéficiaire en destinationCurrency.",
+    ],
+    destinationCurrency: [
+      "Currency of the expected recipient value.",
+      "Devise de la valeur prévue pour le bénéficiaire.",
+    ],
+    faceAmount: ["Full price before discounts and fees.", "Tarif avant remise et frais."],
+    discount: [
+      "Reduction in wallet currency that leaves the service unchanged.",
+      "Remise dans la devise du portefeuille sans réduction du service fourni.",
+    ],
+  },
+  RechargePayment: {
+    ...recharge,
+    ...rechargePrice,
+    fondekaReference: [
+      "Preserve this reference to check GET /recharges/{reference}.",
+      "Conservez cette référence pour consulter GET /recharges/{reference}.",
+    ],
+    service: ["Service identifier BUSINESS_API.", "Identifiant du service BUSINESS_API."],
+    action: ["Recharge action BUSINESS_API_RECHARGE.", "Action de recharge BUSINESS_API_RECHARGE."],
+    offer: [
+      "Offer and price recorded at acceptance.",
+      "Offre et prix enregistrés à l’acceptation.",
+    ],
+    status: [
+      "Only COMPLETED confirms delivery. Keep tracking ACCEPTED and PROCESSING.",
+      "Seul COMPLETED confirme la livraison. Continuez le suivi pour ACCEPTED et PROCESSING.",
+    ],
+    refunded: [
+      "True once the wallet debit has been refunded.",
+      "Vrai lorsque le portefeuille a été remboursé.",
+    ],
+    failureCode: ["Stable code for a failed purchase.", "Code stable en cas d’échec de l’achat."],
+    failureMessage: ["Explanation of the purchase failure.", "Explication de l’échec de l’achat."],
+  },
+  PagedModelRechargePayment: {
+    content: [
+      "Purchases in this page, newest first.",
+      "Achats de cette page, du plus récent au plus ancien.",
+    ],
+    page: ["Page position, size and totals.", "Position de la page, taille et totaux."],
+  },
+  RechargeWebhookEvent: {
+    id: [
+      "Stable event ID for deduplication.",
+      "Identifiant stable pour dédupliquer les événements.",
+    ],
+    environment: recharge.environment,
+    createdAt: ["Event creation time in UTC.", "Date de création de l’événement en UTC."],
+    type: [
+      "Signed recharge completion or failure event.",
+      "Événement signé de réussite ou d’échec de la recharge.",
+    ],
+    data: [
+      "Final purchase with offer, status and refund information.",
+      "Achat final avec offre, statut et informations de remboursement.",
+    ],
+  },
   ...billFieldDefinitions,
   BusinessApiTransactionRequest: {
     ...priceCapFields,
@@ -624,7 +837,11 @@ export function guideFieldDescription(
         language: language === "fr" ? "fr" : "en",
       };
   }
-  const definition = field.component && fieldDefinitions[field.component]?.[field.name];
+  const definition = field.component
+    ? fieldDefinitions[field.component]?.[field.name]
+    : /(^|\.)(additionalInfo\.|receipt\.invoicePayments$)/.test(field.path)
+      ? invoiceFields[field.name]
+      : undefined;
   if (definition)
     return {
       text: definition[language === "fr" ? 1 : 0],
@@ -662,11 +879,11 @@ export function guideFieldDescription(
     return {
       text: example?.path.endsWith("/quote")
         ? language === "fr"
-          ? "Code stable du moyen de paiement. Les devis et le catalogue restent accessibles pour tous les pays, en LIVE et SANDBOX. L’activation des pays et les restrictions aux transactions nationales s’appliquent à la création du paiement ; un devis réussi n’autorise pas le paiement."
-          : "Stable payment-method code. Quotes and discovery remain available across countries in LIVE and SANDBOX. Country enablement and domestic-only restrictions apply when creating the payment; a successful quote does not grant payment access."
+          ? "Code stable du moyen de paiement. En LIVE et SANDBOX, un devis peut échouer avec CROSS_BORDER_TRANSACTION_DISABLED ou TRANSACTION_COUNTRY_REQUIRED. La liste des pays activés est contrôlée à la création et un devis réussi n’autorise pas le paiement."
+          : "Stable payment-method code. In LIVE and SANDBOX, quotes may fail with CROSS_BORDER_TRANSACTION_DISABLED or TRANSACTION_COUNTRY_REQUIRED. The enabled-country list applies at creation and a successful quote does not grant payment access."
         : language === "fr"
-          ? "Code stable du moyen de paiement. Son pays doit être activé pour votre compte, en LIVE comme en SANDBOX : RD Congo (CD) par défaut. Sinon, la création renvoie 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED avec les pays disponibles ; contactez l’assistance Fondeka pour demander un autre marché. Si les transactions transfrontalières sont désactivées, le pays doit aussi correspondre au pays enregistré du compte, sinon 403 CROSS_BORDER_TRANSACTION_DISABLED est renvoyé, ou TRANSACTION_COUNTRY_REQUIRED si les informations de pays manquent. Le catalogue et les devis restent accessibles pour tous les pays."
-          : "Stable payment-method code. Its country must be enabled for your account in LIVE and SANDBOX: DR Congo (CD) by default. Otherwise creation returns 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries; contact Fondeka support to request another market. If cross-border transactions are disabled, the country must also match your account’s registered country, otherwise creation returns 403 CROSS_BORDER_TRANSACTION_DISABLED, or TRANSACTION_COUNTRY_REQUIRED if country information is missing. Discovery and quotes remain available across countries.",
+          ? "Code stable du moyen de paiement. Son pays doit être activé pour votre compte, en LIVE comme en SANDBOX : RD Congo (CD) par défaut. Sinon, la création renvoie 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED avec les pays disponibles ; contactez l’assistance Fondeka pour demander un autre marché. Si les transactions transfrontalières sont désactivées, le pays doit aussi correspondre au pays enregistré du compte, sinon 403 CROSS_BORDER_TRANSACTION_DISABLED est renvoyé, ou TRANSACTION_COUNTRY_REQUIRED si les informations de pays manquent. La politique transfrontalière s’applique aussi aux devis."
+          : "Stable payment-method code. Its country must be enabled for your account in LIVE and SANDBOX: DR Congo (CD) by default. Otherwise creation returns 403 MOBILE_MONEY_COUNTRY_NOT_ENABLED with available countries; contact Fondeka support to request another market. If cross-border transactions are disabled, the country must also match your account’s registered country, otherwise creation returns 403 CROSS_BORDER_TRANSACTION_DISABLED, or TRANSACTION_COUNTRY_REQUIRED if country information is missing. Cross-border restrictions also apply to quotes.",
       language: language === "fr" ? "fr" : "en",
     };
   if (example && field.location === "body" && field.name === "accountRef") {

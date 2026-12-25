@@ -144,12 +144,12 @@ export function errorCatalogEndpoint(
   );
 }
 export function processingErrorsFor(endpoint: ErrorCatalogEndpoint, kind?: ApiSimulationKind) {
-  const bill = endpoint.path.endsWith("/bill-payments");
+  const walletPurchase = /\/(bill-payments|recharges)$/.test(endpoint.path);
   if (
     endpoint.method !== "POST" ||
-    !/\/(collections|payouts|bill-payments)$/.test(endpoint.path) ||
+    !/\/(collections|payouts|bill-payments|recharges)$/.test(endpoint.path) ||
     !kind ||
-    bill !== (kind === "BALANCE")
+    walletPurchase !== (kind === "BALANCE")
   )
     return [];
   const payout = endpoint.path.endsWith("/payouts");
@@ -191,7 +191,7 @@ export function simulationHeaders(
       !(
         selection.stage === "processing" &&
         kind === "BALANCE" &&
-        endpoint.path.endsWith("/bill-payments") &&
+        /\/(bill-payments|recharges)$/.test(endpoint.path) &&
         "resultingStatus" in entry &&
         entry.resultingStatus === "PROCESSING"
       ))

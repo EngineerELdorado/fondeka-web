@@ -346,6 +346,14 @@ test("mobile money country rejections expose structured details and immediate sa
     ];
     if (path.endsWith("/quote")) {
       for (const code of countryErrors) {
+        if (code !== errorCode) {
+          assert.equal(
+            operation.responses[403].content["application/json"].examples[code].value.errorCode,
+            code,
+          );
+          assert.ok(operation["x-simulatable-error-codes"].includes(code));
+          continue;
+        }
         assert.ok(!operation.responses[403].content["application/json"].examples[code]);
         for (const environment of ["LIVE", "SANDBOX"])
           assert.ok(
@@ -424,10 +432,10 @@ test("documentation links cannot escape the reviewed files, run script URLs or e
 });
 
 test("the downloadable reference exposes merchant-only endpoints and keeps JWT administration outside the contract", () => {
-  assert.equal(spec.info.version, "1.8.0");
+  assert.equal(spec.info.version, "1.10.0");
   assert.equal(spec.openapi, "3.0.3");
   assert.equal(spec.servers[0].url, "https://api.fondeka.com");
-  assert.equal(Object.keys(spec.paths).length, 23);
+  assert.equal(Object.keys(spec.paths).length, 27);
   assert.equal(spec.components.securitySchemes["Business API Key"].in, "header");
   assert.equal(spec.components.securitySchemes["Business API Key"].name, "X-API-Key");
   assert.equal(spec.components.securitySchemes["Business API Key"].type, "apiKey");
@@ -555,7 +563,14 @@ test("the sandbox Postman download has no saved API key and retains sandbox/inte
     items.flatMap((item) => (item.request ? [item.request] : flatten(item.item || [])));
   assert.deepEqual(
     postman.item.map((item: { name: string }) => item.name),
-    ["Bill payments", "Payments", "Wallets", "Sandbox wallets", "Reference"],
+    [
+      "Bill payments",
+      "Airtime and data bundles",
+      "Payments",
+      "Wallets",
+      "Sandbox wallets",
+      "Reference",
+    ],
   );
   const requests = flatten(postman.item).map((request) =>
     request.url

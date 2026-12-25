@@ -28,6 +28,35 @@ const row: ApiTransaction = {
     status: "COMPLETED",
   },
 };
+test("recharges show the selected offer and recipient and keep the action filter", () => {
+  const action = "BUSINESS_API_RECHARGE";
+  const transaction = { ...row.transaction, action };
+  const details = {
+    type: "DATA_BUNDLE",
+    operator: "Test",
+    name: "5 GB",
+    phoneNumber: "+243970000000",
+  };
+  assert.equal(apiTransactionKind(action), "Recharge");
+  assert.deepEqual(apiTransactionContext({ ...row, transaction, details }), {
+    title: "Test · 5 GB",
+    accountLabel: "Recipient",
+    account: details.phoneNumber,
+    operation: "Data bundle",
+  });
+  assert.equal(
+    apiTransactionContext({ ...row, transaction, details: { type: "AIRTIME" } }).operation,
+    "Airtime",
+  );
+  assert.match(
+    businessDestination(`/developers/transactions?api_action=${action}`)!,
+    /api_action=BUSINESS_API_RECHARGE/,
+  );
+  assert.equal(
+    new URLSearchParams(portalQuery({ ...emptyFilters, action }, 0, "LIVE")).get("action"),
+    action,
+  );
+});
 test("bills and unknown actions never fall through to Collection", () => {
   assert.equal(apiTransactionKind("BUSINESS_API_BILL_PAYMENT"), "Bill payment");
   assert.equal(apiTransactionKind("BUSINESS_API_COLLECTION"), "Collection");

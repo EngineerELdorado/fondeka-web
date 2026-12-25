@@ -16,6 +16,12 @@ class ExamplesTest(unittest.TestCase):
             raw=json.dumps(event,ensure_ascii=False).encode()
             signature='v1='+hmac.new(self.secret.encode(),self.timestamp.encode()+b'.'+raw,hashlib.sha256).hexdigest()
             self.assertEqual(event,verify(**{**self.args,'raw':raw,'signature':signature}))
+    def test_signed_recharge_events(self):
+        for status in ('COMPLETED','FAILED'):
+            event={**self.event,'type':'business_api.recharge.'+status.lower(),'data':{**self.event['data'],'action':'BUSINESS_API_RECHARGE','status':status,'type':'AIRTIME'}}
+            raw=json.dumps(event).encode()
+            signature='v1='+hmac.new(self.secret.encode(),self.timestamp.encode()+b'.'+raw,hashlib.sha256).hexdigest()
+            self.assertEqual(event,verify(**{**self.args,'raw':raw,'signature':signature}))
     def test_tampering_staleness_environment_and_ownership(self):
         for change in ({'raw':json.dumps(self.event).encode()},{'now':1800000301},{'now':1799999699},{'signature':'v1=00'},{'event_id':'another-event'},{'secret':'another-business-key-secret'},{'environment':'LIVE'}):
             with self.subTest(change=list(change)),self.assertRaises(ValueError): verify(**{**self.args,**change})
