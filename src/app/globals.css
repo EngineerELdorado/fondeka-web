@@ -3732,15 +3732,19 @@ textarea {
   background: var(--accent);
 }
 .reseller-market {
-  display: flex;
-  align-items: center;
-}
-.reseller-market label {
-  min-width: 180px;
-  font-size: var(--text-xs);
+  width: 240px;
+  max-width: 100%;
 }
 .reseller-market select {
-  max-width: 240px;
+  padding-inline-end: 42px;
+  text-overflow: ellipsis;
+}
+.reseller-market select:disabled {
+  cursor: not-allowed;
+}
+.reseller-market .switch-chevron {
+  width: 24px;
+  height: 24px;
 }
 .reseller-intro,
 .reseller-form,
@@ -4038,22 +4042,8 @@ textarea {
   .reseller-overview {
     grid-template-columns: 1fr;
   }
-  .reseller-market,
-  .reseller-market label {
-    display: block;
+  .reseller-market {
     width: 100%;
-    min-width: 0;
-  }
-  .reseller-market select {
-    max-width: none;
-  }
-  .page-heading:has(.reseller-market) .heading-actions {
-    width: 100%;
-  }
-  .page-heading:has(.reseller-market) .reseller-market {
-    flex: 1;
-    width: auto;
-    min-width: 0;
   }
   .reseller-activation-action,
   .reseller-product {

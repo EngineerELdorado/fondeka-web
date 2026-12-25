@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Coins, RefreshCw, Wallet } from "lucide-react";
+import { ArrowRight, ChevronDown, Coins, RefreshCw, Wallet } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { resellerError, resellerLabel } from "@/lib/reseller-copy";
 import { money, date } from "@/lib/format";
@@ -181,28 +181,29 @@ function Program({
         eyebrow={t("BUSINESS TOOLS", "OUTILS BUSINESS")}
         title={t("Reseller", "Revendeur")}
       >
-        <div className="reseller-market">
-          <label>
-            <span className="sr-only">{t("Product country", "Pays des produits")}</span>
-            <select
-              value={country}
-              disabled={activating}
-              onChange={(e) => {
-                setCountry(e.target.value);
-                setActivation(undefined);
-                setFundingOpen(false);
-                setError("");
-              }}
-            >
-              <option value="">{t("Choose a country", "Choisissez un pays")}</option>
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <label className="reseller-market header-select">
+          <span className="sr-only">{t("Product country", "Pays des produits")}</span>
+          <select
+            value={country}
+            disabled={activating}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setActivation(undefined);
+              setFundingOpen(false);
+              setError("");
+            }}
+          >
+            <option value="">{t("Choose a country", "Choisissez un pays")}</option>
+            {countries.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.flag} {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="switch-chevron" aria-hidden="true">
+            <ChevronDown size={16} strokeWidth={2.5} />
+          </span>
+        </label>
         {onboarding?.reseller &&
           summary?.earningEnabled &&
           !suspended(onboarding) &&
