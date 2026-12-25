@@ -41,6 +41,14 @@ export function billGuideLessonAvailable(
     : Object.values(availability).some((ready) => ready === true);
 }
 
+export function guideLessonAvailable(
+  trackId: BusinessApiTopic["id"],
+  lesson: { billCategory?: string },
+  billAvailability: BillPaymentApiAvailability,
+) {
+  return trackId !== "bill-payments" || billGuideLessonAvailable(lesson, billAvailability);
+}
+
 export function billPaymentGuidesReady(setup: ApiGuideSetup) {
   return Object.values(billPaymentGuideAvailability(setup)).some((ready) => ready === true);
 }

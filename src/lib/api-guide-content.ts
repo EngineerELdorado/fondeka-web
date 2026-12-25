@@ -1,6 +1,11 @@
 import type { BusinessApiTopic } from "./business-api-docs";
 import type { ApiPaymentKind } from "./api-catalog";
-import { billPaymentsTrack, paymentQuotesTrack } from "./api-guide-bills";
+import {
+  billPaymentMainLinks,
+  billPaymentReferenceLessons,
+  billPaymentsTrack,
+  paymentQuotesTrack,
+} from "./api-guide-bills";
 import { apiGuideAvailable } from "./api-guide-availability";
 import release from "../../public/docs/business-api/release.json";
 export type GuideCopy = readonly [en: string, fr: string];
@@ -67,7 +72,8 @@ export type GuideTrack = {
     | "test"
     | "live"
     | "history"
-    | "bills";
+    | "bills"
+    | "recharges";
   lessons: GuideLesson[];
 };
 const base = "/business-api/v1/businesses/{businessId}";
@@ -565,7 +571,7 @@ export const apiGuideTracks: GuideTrack[] = [
       "Use your fiat wallet to recharge a mobile number. Fund your sandbox wallet to try both products first.",
       "Rechargez un numéro de téléphone avec votre portefeuille en monnaie locale. Vous pouvez d’abord tester les deux produits avec le solde de votre portefeuille de test.",
     ],
-    icon: "collect",
+    icon: "recharges",
     tone: "teal",
     lessons: [
       {
@@ -1231,14 +1237,32 @@ type GuideCatalogLink = {
   id: "payment-methods";
   title: GuideCopy;
 };
-export type GuideMenuGroup = {
+type GuideGroup = {
   kind: "group";
-  id: "mobile-money" | "crypto" | "bills";
   title: GuideCopy;
   tone: GuideTrack["tone"];
-  catalogKind?: ApiPaymentKind;
   children: GuideMenuLink[];
 };
+export type GuideCatalogGroup = GuideGroup & {
+  id: "mobile-money" | "crypto";
+  catalogKind: ApiPaymentKind;
+};
+export type GuideLessonGroup = GuideGroup & {
+  id: "bills" | "recharges";
+  track: GuideTrack;
+  actions: (Pick<GuideLesson, "id" | "title" | "billCategory"> & {
+    icon: "electricity" | "tv" | "airtime" | "data";
+  })[];
+  reference: GuideLesson[];
+};
+export type GuideMenuGroup = GuideCatalogGroup | GuideLessonGroup;
+
+const recharges = guideTrack("recharges");
+const rechargeActions: GuideLessonGroup["actions"] = [
+  { ...guideLesson(recharges, "request"), icon: "airtime" },
+  { ...guideLesson(recharges, "offers"), icon: "data" },
+];
+
 export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLink)[] = [
   { kind: "guide", id: "overview" },
   { kind: "guide", id: "quickstart" },
@@ -1269,14 +1293,36 @@ export const apiGuideMenuItems: (GuideMenuLink | GuideMenuGroup | GuideCatalogLi
   {
     kind: "group",
     id: "bills",
-    title: ["Bill payments", "Paiements de factures"],
-    tone: "amber",
+    title: billPaymentsTrack.title,
+    tone: billPaymentsTrack.tone,
+    track: billPaymentsTrack,
+    actions: billPaymentMainLinks.map((link) => ({
+      id: link.id,
+      title: link.title,
+      billCategory: link.category,
+      icon: link.id === "request" ? "electricity" : "tv",
+    })),
+    reference: billPaymentReferenceLessons,
     children: [
       { kind: "guide", id: "bill-payments" },
       { kind: "guide", id: "webhooks" },
     ],
   },
-  { kind: "guide", id: "recharges" },
+  {
+    kind: "group",
+    id: "recharges",
+    title: recharges.title,
+    tone: recharges.tone,
+    track: recharges,
+    actions: rechargeActions,
+    reference: recharges.lessons.filter(
+      (lesson) => !rechargeActions.some((action) => action.id === lesson.id),
+    ),
+    children: [
+      { kind: "guide", id: "recharges" },
+      { kind: "guide", id: "webhooks" },
+    ],
+  },
   {
     kind: "catalog",
     id: "payment-methods",
@@ -1293,6 +1339,9 @@ export const apiGuideMenuTracks = [
       .map((item) => guideTrack(item.id)),
   ),
 ];
+export function hasLessonMenu(id: string) {
+  return apiGuideMenuItems.some((item) => "track" in item && item.track.id === id);
+}
 export function guideMenuGroupForTrack(id: string, preferred?: string | null) {
   const groups = apiGuideMenuItems.filter(
     (item): item is GuideMenuGroup =>

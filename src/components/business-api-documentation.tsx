@@ -17,6 +17,7 @@ import {
   Gem,
   History,
   Layers3,
+  RadioTower,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -31,11 +32,10 @@ import { useUrlState } from "@/lib/use-url-state";
 import { businessApiDocsRoot, businessApiTopic } from "@/lib/business-api-docs";
 import {
   apiGuideAvailable,
-  billGuideLessonAvailable,
+  guideLessonAvailable,
   billPaymentGuideAvailability,
   billPaymentGuidesReady,
 } from "@/lib/api-guide-availability";
-import { billPaymentMainLinks, billPaymentReferenceLessons } from "@/lib/api-guide-bills";
 import {
   apiGuideTracks,
   apiGuideMenuItems,
@@ -43,8 +43,10 @@ import {
   guideMenuGroupForTrack,
   guideTrack,
   guideLesson,
+  hasLessonMenu,
   parseGuideProgress,
   type GuideCopy,
+  type GuideLessonGroup,
   type GuideTrack,
   type GuideLesson,
 } from "@/lib/api-guide-content";
@@ -75,6 +77,7 @@ const icons = {
   live: ShieldCheck,
   history: History,
   bills: ReceiptText,
+  recharges: RadioTower,
 };
 
 function KnowledgeCheck({ check }: { check: NonNullable<GuideLesson["check"]> }) {
@@ -167,7 +170,7 @@ function LessonContent({
       {!introduction && !payloadOnly && (
         <>
           <div className="guide-lesson-heading">
-            {track.id !== "bill-payments" && (
+            {!hasLessonMenu(track.id) && (
               <span>
                 {t("Step", "Étape")} {lessonIndex + 1} / {track.lessons.length}
               </span>
@@ -443,13 +446,10 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
   const billPaymentsApiReady = billPaymentGuidesReady(setup);
   const apiGuideMenuTracks = availableGuideMenuTracks(billPaymentsApiReady);
   const lesson = guideLesson(track, values.get("lesson"));
-  const availableLessons =
-    track.id === "bill-payments"
-      ? track.lessons.filter((item) => billGuideLessonAvailable(item, billPaymentsApiAvailability))
-      : track.lessons;
-  const available =
-    apiGuideAvailable(topic.id, billPaymentsApiReady) &&
-    (track.id !== "bill-payments" || billGuideLessonAvailable(lesson, billPaymentsApiAvailability));
+  const availableLessons = track.lessons.filter((item) =>
+    guideLessonAvailable(track.id, item, billPaymentsApiAvailability),
+  );
+  const available = availableLessons.includes(lesson);
   const current = `${track.id}:${lesson.id}`;
   const storageKey = publicGuide
     ? "fondeka:public-api-learning:v1"
@@ -490,11 +490,8 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
   const index = availableLessons.indexOf(lesson);
   const Icon = icons[track.icon];
   function selectGuide(id: string, lesson?: string, group?: string) {
-    if (!apiGuideAvailable(businessApiTopic(id).id, billPaymentsApiReady)) return;
-    if (
-      id === "bill-payments" &&
-      !billGuideLessonAvailable(guideLesson(guideTrack(id), lesson), billPaymentsApiAvailability)
-    )
+    const target = guideTrack(id);
+    if (!guideLessonAvailable(target.id, guideLesson(target, lesson), billPaymentsApiAvailability))
       return;
     setNotice("");
     update({
@@ -524,6 +521,35 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
       update({ lesson: availableLessons[index + 1].id });
     else setNotice(t("Guide completed. Keep building!", "Guide terminé. Continuez à créer !"));
   }
+  function renderLessonOptions(group: GuideLessonGroup) {
+    const enabled = apiGuideAvailable(group.track.id, billPaymentsApiReady);
+    const soon = ` · ${t("Coming soon", "Bientôt disponible")}`;
+    function option(step: Pick<GuideLesson, "id" | "title" | "billCategory">) {
+      const value = `${group.track.id}:${step.id}`;
+      const selectable = guideLessonAvailable(group.track.id, step, billPaymentsApiAvailability);
+      return (
+        <option key={step.id} value={value} disabled={!selectable}>
+          {selectable && completed.includes(value) ? "✓ " : ""}
+          {copy(step.title)}
+          {!selectable && soon}
+        </option>
+      );
+    }
+    return (
+      <Fragment key={group.id}>
+        <optgroup disabled={!enabled} label={`${copy(group.title)}${enabled ? "" : soon}`}>
+          {group.actions.map(option)}
+          <option value={`webhooks:${group.id}`}>{businessApiTopic("webhooks")[language]}</option>
+        </optgroup>
+        <optgroup
+          disabled={!enabled}
+          label={`${copy(group.title)} · ${t("Reference", "Référence")}`}
+        >
+          {group.reference.map(option)}
+        </optgroup>
+      </Fragment>
+    );
+  }
   return (
     <div className="guide-learning-layout">
       <aside className="guide-path-sidebar">
@@ -552,23 +578,20 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
           <span>{t("API guides", "Guides API")}</span>
           <select
             value={
-              topic.id === "bill-payments"
+              hasLessonMenu(topic.id)
                 ? `${topic.id}:${lesson.id}`
                 : topic.id === "webhooks"
                   ? `webhooks:${currentGroup}`
                   : topic.id
             }
             onChange={(event) => {
-              if (event.target.value.startsWith("bill-payments:"))
-                selectGuide("bill-payments", event.target.value.slice("bill-payments:".length));
-              else if (event.target.value.startsWith("webhooks:"))
-                selectGuide("webhooks", undefined, event.target.value.slice("webhooks:".length));
-              else if (event.target.value === "payment-methods") openCatalog();
-              else if (event.target.value === "payment-methods:MOBILE_MONEY")
-                openCatalog("MOBILE_MONEY");
-              else if (event.target.value === "payment-methods:CRYPTO") openCatalog("CRYPTO");
-              else if (apiGuideMenuTracks.some((item) => item.id === event.target.value))
-                selectGuide(event.target.value);
+              const [id, selection] = event.target.value.split(":");
+              if (hasLessonMenu(id)) selectGuide(id, selection);
+              else if (id === "webhooks") selectGuide(id, undefined, selection);
+              else if (id === "payment-methods") {
+                if (selection === "MOBILE_MONEY" || selection === "CRYPTO") openCatalog(selection);
+                else openCatalog();
+              } else if (apiGuideMenuTracks.some((item) => item.id === id)) selectGuide(id);
             }}
           >
             {available && !apiGuideMenuTracks.includes(track) && (
@@ -585,48 +608,8 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
                 <option key={item.id} value={item.id}>
                   {item.title[language === "fr" ? 1 : 0]}
                 </option>
-              ) : item.id === "bills" ? (
-                <Fragment key={item.id}>
-                  <optgroup
-                    disabled={!billPaymentsApiReady}
-                    label={`${copy(item.title)}${billPaymentsApiReady ? "" : ` · ${t("Coming soon", "Bientôt disponible")}`}`}
-                  >
-                    {billPaymentMainLinks.map((link) => (
-                      <option
-                        key={link.id}
-                        value={`bill-payments:${link.id}`}
-                        disabled={billPaymentsApiAvailability[link.category] !== true}
-                      >
-                        {billPaymentsApiAvailability[link.category] === true &&
-                        completed.includes(`bill-payments:${link.id}`)
-                          ? "✓ "
-                          : ""}
-                        {copy(link.title)}
-                        {billPaymentsApiAvailability[link.category] !== true &&
-                          ` · ${t("Coming soon", "Bientôt disponible")}`}
-                      </option>
-                    ))}
-                    <option value="webhooks:bills">{businessApiTopic("webhooks")[language]}</option>
-                  </optgroup>
-                  <optgroup
-                    disabled={!billPaymentsApiReady}
-                    label={`${copy(item.title)} · ${t("Reference", "Référence")}`}
-                  >
-                    {billPaymentReferenceLessons.map((step) => (
-                      <option
-                        key={step.id}
-                        value={`bill-payments:${step.id}`}
-                        disabled={!billGuideLessonAvailable(step, billPaymentsApiAvailability)}
-                      >
-                        {billGuideLessonAvailable(step, billPaymentsApiAvailability) &&
-                        completed.includes(`bill-payments:${step.id}`)
-                          ? "✓ "
-                          : ""}
-                        {copy(step.title)}
-                      </option>
-                    ))}
-                  </optgroup>
-                </Fragment>
+              ) : "track" in item ? (
+                renderLessonOptions(item)
               ) : (
                 <Fragment key={item.id}>
                   <optgroup label={copy(item.title)}>
@@ -678,7 +661,7 @@ export default function BusinessApiDocumentation({ setup }: { setup: ApiGuideSet
             </span>
           )}
         </header>
-        {available && track.id !== "bill-payments" && track.lessons.length > 1 && (
+        {available && !hasLessonMenu(track.id) && track.lessons.length > 1 && (
           <nav className="guide-steps" aria-label={t("Guide steps", "Étapes du guide")}>
             <ol>
               {track.lessons.map((item, i) => (

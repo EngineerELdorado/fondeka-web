@@ -11363,19 +11363,19 @@ button.detail-row:hover {
 .guide-menu-group[data-active="true"] > summary {
   color: var(--guide-color);
 }
-.guide-bill-actions {
+.guide-menu-actions {
   display: grid;
   gap: 3px;
   margin: 0 7px 8px 12px;
 }
-.guide-bill-actions > button {
+.guide-menu-actions > button {
   width: 100%;
   padding-inline: 6px;
 }
-.guide-bill-actions > button:not(:disabled) {
+.guide-menu-actions > button:not(:disabled) {
   font-weight: 600;
 }
-.guide-bill-actions > button:disabled {
+.guide-menu-actions > button:disabled {
   color: var(--muted);
   background: transparent;
   border-color: transparent;
@@ -11384,12 +11384,12 @@ button.detail-row:hover {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.guide-bill-actions > button:disabled .guide-nav-icon {
+.guide-menu-actions > button:disabled .guide-nav-icon {
   color: var(--muted);
   background: transparent;
   border-color: transparent;
 }
-.guide-bill-actions > button:disabled .guide-menu-soon {
+.guide-menu-actions > button:disabled .guide-menu-soon {
   color: var(--muted);
   background: transparent;
   border-color: transparent;

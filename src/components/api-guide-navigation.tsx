@@ -6,9 +6,10 @@ import {
   ChevronDown,
   Coins,
   ListFilter,
-  ReceiptText,
+  Phone,
   Smartphone,
   Tv,
+  Wifi,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -16,12 +17,13 @@ import {
   apiGuideMenuItems,
   guideMenuGroupForTrack,
   guideTrack,
+  type GuideCatalogGroup,
+  type GuideLessonGroup,
   type GuideMenuGroup,
   type GuideTrack,
 } from "@/lib/api-guide-content";
-import { billPaymentMainLinks, billPaymentReferenceLessons } from "@/lib/api-guide-bills";
 import { businessApiTopic } from "@/lib/business-api-docs";
-import { apiGuideAvailable, billGuideLessonAvailable } from "@/lib/api-guide-availability";
+import { apiGuideAvailable, guideLessonAvailable } from "@/lib/api-guide-availability";
 import type { BillPaymentApiAvailability } from "@/lib/types";
 import type { ApiPaymentKind } from "@/lib/api-catalog";
 import { useI18n } from "@/lib/i18n";
@@ -34,7 +36,7 @@ function GuideMenuSection({
   onOpenCatalog,
   billPaymentsApiReady,
 }: {
-  group: GuideMenuGroup;
+  group: GuideCatalogGroup;
   current: string;
   currentGroup?: GuideMenuGroup["id"];
   renderGuide: (id: GuideTrack["id"], group?: GuideMenuGroup["id"]) => ReactNode;
@@ -43,17 +45,16 @@ function GuideMenuSection({
 }) {
   const { language, t } = useI18n();
   const active = group.id === currentGroup;
-  const [open, setOpen] = useState(
-    active || (group.id === "mobile-money" && ["overview", "quickstart"].includes(current)),
-  );
+  const defaultOpen =
+    active || (group.id === "mobile-money" && ["overview", "quickstart"].includes(current));
+  const [open, setOpen] = useState(defaultOpen);
   const upcoming = group.children.every(
     (item) => !apiGuideAvailable(item.id, billPaymentsApiReady),
   );
-  const Icon =
-    group.id === "mobile-money" ? Smartphone : group.id === "crypto" ? Coins : ReceiptText;
+  const Icon = group.id === "mobile-money" ? Smartphone : Coins;
   useEffect(() => {
-    if (active) setOpen(true);
-  }, [current, active]);
+    setOpen(defaultOpen);
+  }, [current, defaultOpen]);
   return (
     <details
       className="guide-menu-group"
@@ -103,7 +104,11 @@ function GuideMenuSection({
   );
 }
 
-function BillPaymentMenu({
+const actionIcons = { electricity: Zap, tv: Tv, airtime: Phone, data: Wifi };
+
+function GuideLessonMenu({
+  group,
+  icon: GroupIcon,
   current,
   currentGroup,
   currentLesson,
@@ -113,6 +118,8 @@ function BillPaymentMenu({
   availability,
   renderGuide,
 }: {
+  group: GuideLessonGroup;
+  icon: LucideIcon;
   current: string;
   currentGroup?: GuideMenuGroup["id"];
   currentLesson: string;
@@ -123,17 +130,15 @@ function BillPaymentMenu({
   renderGuide: (id: GuideTrack["id"], group?: GuideMenuGroup["id"]) => ReactNode;
 }) {
   const { language, t } = useI18n();
-  const track = guideTrack("bill-payments");
-  const active = currentGroup === "bills";
+  const { track } = group;
+  const active = currentGroup === group.id;
   const referenceActive =
-    current === track.id &&
-    billPaymentReferenceLessons.some((lesson) => lesson.id === currentLesson);
+    current === track.id && group.reference.some((lesson) => lesson.id === currentLesson);
   const [open, setOpen] = useState(active);
   const [referenceOpen, setReferenceOpen] = useState(referenceActive);
   const referenceList = useRef<HTMLUListElement>(null);
-  const actionIcons = { request: Zap, television: Tv };
   useEffect(() => {
-    if (active) setOpen(true);
+    setOpen(active);
     if (referenceActive) setReferenceOpen(true);
   }, [active, currentLesson, referenceActive]);
   useEffect(() => {
@@ -147,7 +152,7 @@ function BillPaymentMenu({
   }, [referenceActive, currentLesson, open, referenceOpen]);
   return (
     <details
-      className="guide-menu-group guide-bill-menu"
+      className="guide-menu-group"
       data-guide-tone={track.tone}
       data-active={active}
       open={open}
@@ -157,7 +162,7 @@ function BillPaymentMenu({
     >
       <summary>
         <span className="guide-nav-icon">
-          <ReceiptText size={16} aria-hidden="true" />
+          <GroupIcon size={16} aria-hidden="true" />
         </span>
         <span className="guide-menu-group-copy">
           <strong>{track.title[language === "fr" ? 1 : 0]}</strong>
@@ -167,78 +172,76 @@ function BillPaymentMenu({
         </span>
         <ChevronDown size={14} className="guide-menu-chevron" aria-hidden="true" />
       </summary>
-      <div className="guide-bill-menu-items">
-        <div className="guide-bill-actions">
-          {billPaymentMainLinks.map((item) => {
-            const enabled = availability[item.category] === true;
-            const done = enabled && completed.includes(`${track.id}:${item.id}`);
-            const Icon = actionIcons[item.id];
+      <div className="guide-menu-actions">
+        {group.actions.map((item) => {
+          const enabled = guideLessonAvailable(track.id, item, availability);
+          const done = enabled && completed.includes(`${track.id}:${item.id}`);
+          const Icon = actionIcons[item.icon];
+          return (
+            <button
+              type="button"
+              key={item.id}
+              disabled={!enabled}
+              aria-current={
+                enabled && current === track.id && currentLesson === item.id ? "step" : undefined
+              }
+              onClick={() => onSelect(track.id, item.id)}
+            >
+              <span className={`guide-nav-icon${done ? " complete" : ""}`}>
+                <Icon size={15} aria-hidden="true" />
+                {done && <Check size={9} className="guide-nav-complete-mark" aria-hidden="true" />}
+              </span>
+              <span>
+                {item.title[language === "fr" ? 1 : 0]}
+                {!enabled && (
+                  <small className="guide-menu-soon">
+                    {t("Coming soon", "Bientôt disponible")}
+                  </small>
+                )}
+              </span>
+              {done && <span className="sr-only">{t("Completed", "Terminé")}</span>}
+            </button>
+          );
+        })}
+        {renderGuide("webhooks", group.id)}
+      </div>
+      <details
+        className="guide-menu-reference"
+        data-active={referenceActive}
+        open={referenceOpen}
+        onToggle={(event) => setReferenceOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <BookOpen size={15} aria-hidden="true" />
+          <span>{t("Reference", "Référence")}</span>
+          <ChevronDown size={14} className="guide-menu-chevron" aria-hidden="true" />
+        </summary>
+        <ul
+          ref={referenceList}
+          className="guide-menu-lessons"
+          aria-label={`${group.title[language === "fr" ? 1 : 0]} · ${t("Reference", "Référence")}`}
+        >
+          {group.reference.map((lesson) => {
+            const enabled = guideLessonAvailable(track.id, lesson, availability);
+            const done = enabled && completed.includes(`${track.id}:${lesson.id}`);
             return (
-              <button
-                type="button"
-                key={item.id}
-                disabled={!enabled}
-                aria-current={enabled && active && currentLesson === item.id ? "step" : undefined}
-                onClick={() => onSelect(track.id, item.id)}
-              >
-                <span className={`guide-nav-icon${done ? " complete" : ""}`}>
-                  <Icon size={15} aria-hidden="true" />
-                  {done && (
-                    <Check size={9} className="guide-nav-complete-mark" aria-hidden="true" />
-                  )}
-                </span>
-                <span>
-                  {item.title[language === "fr" ? 1 : 0]}
-                  {!enabled && (
-                    <small className="guide-menu-soon">
-                      {t("Coming soon", "Bientôt disponible")}
-                    </small>
-                  )}
-                </span>
-                {done && <span className="sr-only">{t("Completed", "Terminé")}</span>}
-              </button>
+              <li key={lesson.id}>
+                <button
+                  type="button"
+                  disabled={!enabled}
+                  aria-current={
+                    enabled && referenceActive && currentLesson === lesson.id ? "step" : undefined
+                  }
+                  onClick={() => onSelect(track.id, lesson.id)}
+                >
+                  <span>{lesson.title[language === "fr" ? 1 : 0]}</span>
+                  {done && <Check size={13} aria-label={t("Completed", "Terminé")} />}
+                </button>
+              </li>
             );
           })}
-          {renderGuide("webhooks", "bills")}
-        </div>
-        <details
-          className="guide-menu-reference"
-          data-active={referenceActive}
-          open={referenceOpen}
-          onToggle={(event) => setReferenceOpen(event.currentTarget.open)}
-        >
-          <summary>
-            <BookOpen size={15} aria-hidden="true" />
-            <span>{t("Reference", "Référence")}</span>
-            <ChevronDown size={14} className="guide-menu-chevron" aria-hidden="true" />
-          </summary>
-          <ul
-            ref={referenceList}
-            className="guide-menu-lessons"
-            aria-label={t("Bill payment reference", "Référence des paiements de factures")}
-          >
-            {billPaymentReferenceLessons.map((lesson) => {
-              const enabled = billGuideLessonAvailable(lesson, availability);
-              const done = enabled && completed.includes(`${track.id}:${lesson.id}`);
-              return (
-                <li key={lesson.id}>
-                  <button
-                    type="button"
-                    disabled={!enabled}
-                    aria-current={
-                      enabled && active && currentLesson === lesson.id ? "step" : undefined
-                    }
-                    onClick={() => onSelect(track.id, lesson.id)}
-                  >
-                    <span>{lesson.title[language === "fr" ? 1 : 0]}</span>
-                    {done && <Check size={13} aria-label={t("Completed", "Terminé")} />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      </div>
+        </ul>
+      </details>
     </details>
   );
 }
@@ -320,15 +323,17 @@ export function ApiGuideNavigation({
             </span>
             <span>{item.title[language === "fr" ? 1 : 0]}</span>
           </button>
-        ) : item.id === "bills" ? (
-          <BillPaymentMenu
+        ) : "track" in item ? (
+          <GuideLessonMenu
             key={item.id}
+            group={item}
+            icon={icons[item.track.icon]}
             current={current}
             currentGroup={currentGroup}
             currentLesson={currentLesson}
             completed={completed}
             onSelect={onSelect}
-            available={billPaymentsApiReady}
+            available={apiGuideAvailable(item.track.id, billPaymentsApiReady)}
             availability={billPaymentsApiAvailability}
             renderGuide={renderGuide}
           />

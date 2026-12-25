@@ -19,14 +19,23 @@ const icons = Object.fromEntries(apiGuideTracks.map((track) => [track.icon, Webh
   GuideTrack["icon"],
   typeof Webhook
 >;
-const titles = ["Mobile money payments", "Crypto payments", "Bill payments"];
-function render(group?: GuideMenuGroup["id"], ready = true) {
+const titles = [
+  "Mobile money payments",
+  "Crypto payments",
+  "Bill payments",
+  "Airtime and data bundles",
+];
+function render(
+  group?: GuideMenuGroup["id"],
+  ready = true,
+  { current = "webhooks", currentLesson = "envelope", completed = [] as string[] } = {},
+) {
   return renderToStaticMarkup(
     createElement(ApiGuideNavigation, {
-      current: "webhooks",
-      currentLesson: "envelope",
+      current,
+      currentLesson,
       currentGroup: group,
-      completed: [],
+      completed,
       onSelect() {},
       onOpenCatalog() {},
       icons,
@@ -46,7 +55,7 @@ function section(html: string, index: number) {
 
 test("each payment menu offers Webhooks before its Reference section with no standalone duplicate", () => {
   const html = render("crypto");
-  assert.equal((html.match(/>Webhooks</g) || []).length, 3);
+  assert.equal((html.match(/>Webhooks</g) || []).length, titles.length);
   for (let index = 0; index < titles.length; index++) {
     const menu = section(html, index);
     assert.ok(menu.indexOf(">Webhooks<") >= 0);
@@ -57,7 +66,7 @@ test("each payment menu offers Webhooks before its Reference section with no sta
 });
 
 test("webhook links keep exactly one parent and selected link active, including direct links", () => {
-  const groups = ["mobile-money", "crypto", "bills"] as const;
+  const groups = ["mobile-money", "crypto", "bills", "recharges"] as const;
   for (const [index, group] of groups.entries()) {
     assert.equal(guideMenuGroupForTrack("webhooks", group), group);
     const html = render(group);
@@ -80,12 +89,50 @@ test("unavailable bill guides keep their webhook link disabled without closing o
   // Locate the webhook button independently from the preceding disabled bill actions.
   const buttons = [...section(html, 2).matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)];
   assert.match(buttons.find((button) => button[0].includes(">Webhooks<"))![0], /disabled=""/);
-  for (const index of [0, 1]) {
+  for (const index of [0, 1, 3]) {
     const buttons = [...section(html, index).matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)];
     assert.doesNotMatch(
       buttons.find((button) => button[0].includes(">Webhooks<"))![0],
       /disabled=/,
     );
+  }
+});
+
+test("airtime and data show both purchases and every reference lesson even without bills", () => {
+  const group = apiGuideMenuItems.find((item) => item.id === "recharges");
+  assert.ok(group && "track" in group);
+  assert.equal(guideMenuGroupForTrack("recharges"), "recharges");
+  assert.deepEqual(
+    group.actions.map((action) => action.id),
+    ["request", "offers"],
+  );
+  assert.deepEqual(
+    group.reference.map((entry) => entry.id),
+    ["discover", "confirmation", "history"],
+  );
+  for (const lesson of guideTrack("recharges").lessons) {
+    const html = render(undefined, false, {
+      current: "recharges",
+      currentLesson: lesson.id,
+      completed: [`recharges:${lesson.id}`],
+    });
+    const menu = section(html, 3);
+    assert.match(
+      html,
+      /<details class="guide-menu-group" data-guide-tone="teal" data-active="true" open=""/,
+    );
+    assert.equal((html.match(/aria-current="step"/g) || []).length, 1);
+    const selected = menu.match(/<button[^>]*aria-current="step"[^>]*>[\s\S]*?<\/button>/)?.[0];
+    assert.ok(selected);
+    assert.ok(selected.includes(lesson.title[0]));
+    assert.match(selected, /Completed/);
+    assert.doesNotMatch(menu, /disabled=|Coming soon/);
+    const inReference = group.reference.includes(lesson);
+    assert.equal(
+      menu.includes('class="guide-menu-reference" data-active="true" open=""'),
+      inReference,
+    );
+    assert.equal(menu.indexOf(lesson.title[0]) > menu.indexOf(">Reference<"), inReference);
   }
 });
 
